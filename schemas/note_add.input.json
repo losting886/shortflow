@@ -1,0 +1,8 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "text": { "type": "string", "description": "笔记内容，会与当前视频和时间戳一起保存" }
+  },
+  "required": ["text"]
+}
