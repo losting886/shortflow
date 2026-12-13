@@ -1,0 +1,203 @@
+
+.sort[data-v-2f27fec0] {
+  height: 28px;
+  font-size: 11px;
+}
+.note[data-v-2f27fec0] {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  font-size: 10.5px;
+  color: #fcd34d;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.skeleton[data-v-2f27fec0] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 6px 0;
+}
+.sk-row[data-v-2f27fec0] {
+  display: flex;
+  gap: 10px;
+}
+.sk-avatar[data-v-2f27fec0] {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  flex: none;
+}
+.sk-line[data-v-2f27fec0] {
+  height: 10px;
+  margin-bottom: 6px;
+}
+.empty[data-v-2f27fec0] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 20px;
+  text-align: center;
+}
+.empty__icon[data-v-2f27fec0] {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--sf-text-3);
+}
+.empty__title[data-v-2f27fec0] {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.empty__text[data-v-2f27fec0] {
+  margin: 0;
+  font-size: 11px;
+  color: var(--sf-text-3);
+  max-width: 240px;
+  line-height: 1.5;
+}
+.list[data-v-2f27fec0] {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cmt[data-v-2f27fec0] {
+  display: flex;
+  gap: 10px;
+}
+.cmt__avatar[data-v-2f27fec0] {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  flex: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--sf-text-2);
+  border: 1px solid var(--sf-line);
+}
+.cmt__avatar img[data-v-2f27fec0] {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cmt__body[data-v-2f27fec0] {
+  flex: 1;
+  min-width: 0;
+}
+.cmt__head[data-v-2f27fec0] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cmt__head strong[data-v-2f27fec0] {
+  font-size: 11.5px;
+  color: var(--sf-text-2);
+  font-weight: 600;
+}
+.up[data-v-2f27fec0] {
+  font-size: 8px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--sf-flow-soft);
+  color: var(--sf-flow-1);
+}
+.cmt__time[data-v-2f27fec0] {
+  font-size: 9.5px;
+  color: var(--sf-text-3);
+  margin-left: auto;
+}
+.cmt__text[data-v-2f27fec0] {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--sf-text);
+  word-break: break-word;
+}
+.cmt__foot[data-v-2f27fec0] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+  font-size: 9.5px;
+  color: var(--sf-text-3);
+}
+.cmt__like[data-v-2f27fec0] {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+}
+.more[data-v-2f27fec0] {
+  width: 100%;
+  height: 38px;
+  margin-top: 16px;
+  border-radius: 999px;
+  border: 1px dashed var(--sf-line-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--sf-text-2);
+}
+.login-hint[data-v-2f27fec0] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.login-hint__text[data-v-2f27fec0] {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.login-hint__text strong[data-v-2f27fec0] {
+  font-size: 12px;
+}
+.login-hint__text span[data-v-2f27fec0] {
+  font-size: 10px;
+  color: var(--sf-text-3);
+}
+.login-hint .btn-primary[data-v-2f27fec0] {
+  height: 36px;
+  padding: 0 16px;
+  font-size: 12px;
+}
+.composer[data-v-2f27fec0] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.composer__input[data-v-2f27fec0] {
+  flex: 1;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--sf-line);
+  font-size: 12.5px;
+}
+.composer__input[data-v-2f27fec0]:focus {
+  border-color: var(--sf-flow-1);
+}
+.composer__send[data-v-2f27fec0] {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 12px;
+}
