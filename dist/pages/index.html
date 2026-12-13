@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+    <meta name="theme-color" content="#05060a" />
+    <title>流光 · 短视频</title>
+    <link rel="stylesheet" href="/__aicode/theme.css" />
+    <link rel="stylesheet" href="/__aicode/ui.css" />
+    <style>
+      /* 首屏保底样式：不依赖任何外部 CSS，保证「永远不会是一片纯黑」 */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #0a0b11;
+        overflow: hidden;
+      }
+      #app {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        /* 即使 base.css 加载失败，也要保证文字可见，而不是黑底黑字 */
+        color: #eef1f8;
+        font: 14px/1.5 system-ui, -apple-system, 'Noto Sans CJK SC', sans-serif;
+      }
+      #boot {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        background: radial-gradient(70% 50% at 50% 0%, #1b1f3a 0%, #0a0b11 70%);
+        color: #eef1f8;
+        font-family: system-ui, -apple-system, 'Noto Sans CJK SC', sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #boot .mark {
+        width: 58px;
+        height: 58px;
+      }
+      #boot .title {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+      }
+      #boot .hint {
+        font-size: 12px;
+        color: #8b93a7;
+        max-width: 78vw;
+        text-align: center;
+        line-height: 1.6;
+      }
+      #boot .bar {
+        width: 132px;
+        height: 3px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+      }
+      #boot .bar i {
+        display: block;
+        width: 42%;
+        height: 100%;
+        border-radius: 3px;
+        background: linear-gradient(90deg, #6e7bff, #a78bfa, #22d3ee);
+        animation: bootslide 1.25s ease-in-out infinite;
+      }
+      @keyframes bootslide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(330%);
+        }
+      }
+      #boot-error {
+        display: none;
+        max-width: 82vw;
+        max-height: 38vh;
+        overflow: auto;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(248, 113, 113, 0.1);
+        border: 1px solid rgba(248, 113, 113, 0.28);
+        color: #fca5a5;
+        font: 11px/1.55 ui-monospace, 'Roboto Mono', monospace;
+        white-space: pre-wrap;
+        text-align: left;
+        word-break: break-all;
+      }
+    </style>
+    <script>
+      // 任何脚本错误都显示在启动页上，而不是让用户面对黑屏
+      (function () {
+        var seen = false;
+        function report(text) {
+          seen = true;
+          var el = document.getElementById('boot-error');
+          if (el) {
+            el.style.display = 'block';
+            el.textContent += text + '\n';
+            return;
+          }
+          var panel = document.getElementById('sf-fatal');
+          if (!panel) {
+            panel = document.createElement('div');
+            panel.id = 'sf-fatal';
+            panel.style.cssText =
+              'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:#0a0b11;color:#fca5a5;' +
+              'font:11px/1.6 ui-monospace,monospace;padding:18px;overflow:auto;white-space:pre-wrap;word-break:break-all';
+            panel.textContent = '流光运行时出错\n\n';
+            document.body.appendChild(panel);
+          }
+          panel.textContent += text + '\n';
+        }
+        window.addEventListener('error', function (event) {
+          var detail = '脚本加载失败';
+          if (event && event.message) detail = event.message;
+          if (event && event.target && event.target.tagName === 'SCRIPT') {
+            detail = '脚本加载失败：' + (event.target.src || '');
+          }
+          report('✕ ' + detail);
+        });
+        window.addEventListener('unhandledrejection', function (event) {
+          var reason = event && event.reason;
+          var text = reason && (reason.message || String(reason));
+          report('✕ ' + (text || 'Promise 被拒绝'));
+        });
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            if (!document.getElementById('boot') || seen) return;
+            var hint = document.getElementById('boot-hint');
+            if (hint) hint.textContent = '首次启动稍慢，正在准备插件运行时…';
+          }, 6000);
+          setTimeout(function () {
+            if (!document.getElementById('boot') || seen) return;
+            var hint = document.getElementById('boot-hint');
+            if (hint) {
+              hint.textContent =
+                '如果一直停在这里：去终端执行一次「环境安装」，再到插件详情页点「重载」。';
+            }
+          }, 14000);
+        });
+      })();
+    </script>
+    <script src="/__aicode/vue.global.prod.js"></script>
+    <script src="/__aicode/aicode-ui-vue.js"></script>
+    <script src="/__aicode/aicode.js"></script>
+    <script type="module" crossorigin src="./assets/index-B8nis7eR.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/_aicode-vue-global-CU8ROXQu.js">
+    <link rel="modulepreload" crossorigin href="./assets/defaults-CZ_1IBGt.js">
+    <link rel="modulepreload" crossorigin href="./assets/state-DJ0Advfz.js">
+    <link rel="stylesheet" crossorigin href="./assets/defaults-Bbou6r5H.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-fzW7BIyq.css">
+    <link rel="stylesheet" crossorigin href="./assets/base-gf6ejNaS.css">
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="boot">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="bootMark" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#6e7bff" />
+            <stop offset="100%" stop-color="#a78bfa" />
+          </linearGradient>
+        </defs>
+        <rect x="1.4" y="1.4" width="29.2" height="29.2" rx="9.6" fill="none" stroke="url(#bootMark)" stroke-width="1.4" />
+        <path d="M13 10.6v10.8L23 16z" fill="url(#bootMark)" />
+        <circle cx="23.4" cy="8.8" r="1.7" fill="#22d3ee" />
+      </svg>
+      <div class="title">流光 · ShortFlow</div>
+      <div class="bar"><i></i></div>
+      <div class="hint" id="boot-hint">正在启动…</div>
+      <pre id="boot-error"></pre>
+    </div>
+  </body>
+</html>
