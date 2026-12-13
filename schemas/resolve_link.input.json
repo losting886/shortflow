@@ -1,0 +1,20 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "url": {
+      "type": "string",
+      "description": "抖音 / 快手 / B 站的分享链接或包含链接的分享文案"
+    },
+    "platform": {
+      "type": "string",
+      "enum": ["bilibili", "douyin", "kuaishou"],
+      "description": "已知平台时可直接指定，省略则按链接自动识别"
+    },
+    "id": {
+      "type": "string",
+      "description": "配合 platform 使用的视频 ID，例如 BV1xx411c7mD 或抖音 aweme_id"
+    }
+  },
+  "anyOf": [{ "required": ["url"] }, { "required": ["platform", "id"] }]
+}
