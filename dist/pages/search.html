@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>流光 · 搜索</title>
+    <link rel="stylesheet" href="/__aicode/theme.css" />
+    <link rel="stylesheet" href="/__aicode/ui.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background: #0a0b11;
+        color: #eef1f8;
+      }
+      /* 独立页面需要正常滚动，不受视频页的 overflow:hidden 影响。 */
+      body {
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior-y: contain;
+      }
+      #app {
+        min-height: 100%;
+      }
+      /* 面板打开前的占位，避免白屏。 */
+      .boot {
+        display: grid;
+        place-items: center;
+        min-height: 60vh;
+        font-size: 13px;
+        color: rgba(238, 241, 248, 0.5);
+        font-family: system-ui, -apple-system, 'PingFang SC', sans-serif;
+      }
+    </style>
+    <script src="/__aicode/vue.global.prod.js"></script>
+    <script src="/__aicode/aicode-ui-vue.js"></script>
+    <script src="/__aicode/aicode.js"></script>
+    <script type="module" crossorigin src="./assets/search-dvnyJS1I.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/_aicode-vue-global-CU8ROXQu.js">
+    <link rel="modulepreload" crossorigin href="./assets/defaults-CZ_1IBGt.js">
+    <link rel="modulepreload" crossorigin href="./assets/state-DJ0Advfz.js">
+    <link rel="stylesheet" crossorigin href="./assets/defaults-Bbou6r5H.css">
+    <link rel="stylesheet" crossorigin href="./assets/search-B7xTY5Oo.css">
+  </head>
+  <body>
+    <div id="app"><div class="boot">正在打开搜索…</div></div>
+    <script>
+      // 模块加载失败时给出可见提示，而不是留一片空白。
+      window.addEventListener('error', function (e) {
+        var app = document.getElementById('app');
+        if (app) app.innerHTML = '<div class="boot">搜索页加载失败：' + (e.message || '未知错误') + '</div>';
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        var app = document.getElementById('app');
+        if (app) app.innerHTML = '<div class="boot">搜索页加载失败：' + ((e.reason && e.reason.message) || '未知错误') + '</div>';
+      });
+    </script>
+  </body>
+</html>
