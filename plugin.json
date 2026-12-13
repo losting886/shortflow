@@ -1,0 +1,166 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jieapi/AiCode/main/plugins/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "id": "losting886.shortflow",
+  "name": {
+    "default": "ShortFlow",
+    "zh-CN": "流光 · 短视频",
+    "en": "ShortFlow"
+  },
+  "version": "1.10.0",
+  "publisher": "losting886",
+  "repository": "https://github.com/losting886/shortflow",
+  "description": {
+    "default": "Full-screen short-video feed inside AiCode: Bilibili feed, Douyin/Kuaishou link resolver, comments, like & collect, plus an AI session HUD that shows what every running session is thinking, its todo list and streaming answer — with an inline composer to append instructions.",
+    "zh-CN": "把短视频搬进 AiCode。B 站信息流直连，抖音/快手支持分享链接解析与 Cookie 登录；上下滑动刷视频、看评论、点赞收藏。顶部 AI HUD 实时显示每个会话正在思考/正在写什么、Todo 进度与流式正文，可就地追加指令、审批工具调用。含扫码登录、游客低清模式、断点续播、画质/手势/主题等 50+ 项可调参数。"
+  },
+  "license": "MIT",
+  "icon": "icons/icon.png",
+  "engines": {
+    "pluginApi": "^1.0.0"
+  },
+  "runtime": {
+    "type": "javascript",
+    "entry": "dist/main.js"
+  },
+  "configPage": "dist/pages/config.html",
+  "contributes": {
+    "tools": [
+      {
+        "id": "resolve_link",
+        "title": {
+          "default": "Resolve short-video link",
+          "zh-CN": "解析短视频链接"
+        },
+        "description": {
+          "default": "Resolve a Douyin / Kuaishou / Bilibili share link into title, author, duration and a directly playable stream URL.",
+          "zh-CN": "把抖音、快手、B 站的分享链接解析成标题、作者、时长与可直链播放的地址。"
+        },
+        "inputSchema": "schemas/resolve_link.input.json",
+        "handler": "tools.resolveLink"
+      },
+      {
+        "id": "save_video",
+        "title": {
+          "default": "Save video to workspace",
+          "zh-CN": "保存视频到工作区"
+        },
+        "description": {
+          "default": "Download a video (by platform + id, or by share link) into the workspace Downloads folder.",
+          "zh-CN": "按平台 + 视频 ID 或分享链接把视频下载到工作区 Downloads 目录。"
+        },
+        "inputSchema": "schemas/save_video.input.json",
+        "handler": "tools.saveVideo"
+      },
+      {
+        "id": "watch_stats",
+        "title": {
+          "default": "Watch history & stats",
+          "zh-CN": "观看记录与统计"
+        },
+        "description": {
+          "default": "Read the persisted watch history, per-platform counts and the last played position.",
+          "zh-CN": "读取落盘的观看记录、各平台计数与上次播放位置。"
+        },
+        "inputSchema": "schemas/watch_stats.input.json",
+        "handler": "tools.watchStats"
+      },
+      {
+        "id": "note_add",
+        "title": {
+          "default": "Annotate current video",
+          "zh-CN": "给当前视频记笔记"
+        },
+        "description": {
+          "default": "Append a timestamped note to the video currently open in ShortFlow, saved next to the watch history.",
+          "zh-CN": "给流光里正在播放的视频追加一条带时间戳的笔记，与观看记录一起落盘。"
+        },
+        "inputSchema": "schemas/note_add.input.json",
+        "handler": "tools.noteAdd"
+      }
+    ],
+    "skills": [
+      {
+        "id": "shortflow",
+        "file": "skills/shortflow/SKILL.md"
+      }
+    ],
+    "agents": [
+      {
+        "id": "curator",
+        "file": "agents/curator.md"
+      }
+    ],
+    "uiEntries": [
+      {
+        "id": "feed",
+        "title": {
+          "default": "ShortFlow",
+          "zh-CN": "流光"
+        },
+        "slot": "drawer.footer",
+        "page": "dist/pages/index.html",
+        "icon": "play"
+      },
+      {
+        "id": "feed-search",
+        "title": {
+          "default": "ShortFlow Search",
+          "zh-CN": "流光搜索"
+        },
+        "slot": "drawer.footer",
+        "page": "dist/pages/search.html",
+        "icon": "search"
+      },
+      {
+        "id": "feed-header",
+        "title": {
+          "default": "ShortFlow",
+          "zh-CN": "流光"
+        },
+        "slot": "chat.header.menu",
+        "page": "dist/pages/index.html",
+        "icon": "play"
+      },
+      {
+        "id": "feed-settings",
+        "title": {
+          "default": "ShortFlow Settings",
+          "zh-CN": "流光设置"
+        },
+        "slot": "settings.general",
+        "page": "dist/pages/settings.html",
+        "icon": "settings"
+      }
+    ],
+    "workspaceTools": [
+      {
+        "id": "feed-dock",
+        "title": {
+          "default": "ShortFlow",
+          "zh-CN": "流光"
+        },
+        "description": {
+          "default": "Open the vertical short-video feed next to your project.",
+          "zh-CN": "在项目右侧抽屉里刷短视频，AI 会话状态实时可见。"
+        },
+        "icon": "play",
+        "category": "内容",
+        "pageFile": "dist/pages/index.html"
+      }
+    ],
+    "overlay": {
+      "purpose": "在其他应用上层用小窗继续刷短视频：上下切换、刷新、点开回主界面。",
+      "surfaces": [
+        {
+          "id": "mini",
+          "page": "dist/pages/mini.html",
+          "width": 216,
+          "height": 168,
+          "draggable": true,
+          "snap": "both"
+        }
+      ]
+    }
+  }
+}
