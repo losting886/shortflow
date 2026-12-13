@@ -1,0 +1,328 @@
+import { d as defineComponent, a as ref, l as computed, o as onMounted, b as openBlock, x as createBlock, u as unref, v as withCtx, e as createElementVNode, h as createVNode, C as withDirectives, D as withKeys, E as vModelText, c as createElementBlock, q as createCommentVNode, g as createTextVNode, F as Fragment, i as renderList, t as toDisplayString } from "./_aicode-vue-global-Dh-2zMaD.js";
+import { x as searchState, e as flow, S as SheetShell, u as ui, y as fmtTime, g as fmtCount, z as resolveAndPlay, A as runSearch, c as pushToast, k as pushError, B as playSearchItem } from "./index-Ca31X1Vv.js";
+import { I as Icon, _ as _export_sfc } from "./defaults-AJb0l3Y9.js";
+const _hoisted_1 = { class: "search" };
+const _hoisted_2 = { class: "field" };
+const _hoisted_3 = ["placeholder"];
+const _hoisted_4 = { class: "row quick-row" };
+const _hoisted_5 = {
+  key: 0,
+  class: "history"
+};
+const _hoisted_6 = { class: "history__chips" };
+const _hoisted_7 = ["onClick"];
+const _hoisted_8 = {
+  key: 1,
+  class: "skeleton"
+};
+const _hoisted_9 = {
+  key: 2,
+  class: "err"
+};
+const _hoisted_10 = {
+  key: 3,
+  class: "results"
+};
+const _hoisted_11 = ["onClick"];
+const _hoisted_12 = { class: "result__cover" };
+const _hoisted_13 = ["src"];
+const _hoisted_14 = { class: "result__dur num" };
+const _hoisted_15 = { class: "result__body" };
+const _hoisted_16 = { class: "result__title" };
+const _hoisted_17 = { class: "result__author" };
+const _hoisted_18 = { class: "result__stats" };
+const _hoisted_19 = { class: "num" };
+const _hoisted_20 = { class: "num" };
+const _hoisted_21 = {
+  key: 4,
+  class: "empty"
+};
+const _hoisted_22 = { class: "empty__icon" };
+const _hoisted_23 = { class: "empty__title" };
+const _hoisted_24 = { class: "empty__text" };
+const _sfc_main = /* @__PURE__ */ defineComponent({
+  __name: "SearchSheet",
+  setup(__props) {
+    const keyword = ref(searchState.keyword || "");
+    const isLinkMode = computed(() => flow.platform !== "bilibili");
+    function submit() {
+      const text = keyword.value.trim();
+      if (!text) return;
+      if (/^https?:\/\//i.test(text) || /douyin|kuaishou|bilibili/i.test(text)) {
+        void resolveAndPlay(text);
+        return;
+      }
+      void runSearch(text);
+    }
+    function quick(word) {
+      keyword.value = word;
+      void runSearch(word);
+    }
+    async function paste() {
+      try {
+        const result = await window.aicode.clipboard.read();
+        const text = (result.text || "").trim();
+        if (!text) {
+          pushToast("剪贴板是空的", "info");
+          return;
+        }
+        keyword.value = text.slice(0, 80);
+        await resolveAndPlay(text);
+      } catch (error) {
+        pushError(error);
+      }
+    }
+    function play(item) {
+      playSearchItem(item);
+    }
+    function hideImg(event) {
+      event.target.style.display = "none";
+    }
+    onMounted(() => {
+      if (searchState.items.length === 0 && searchState.keyword) keyword.value = searchState.keyword;
+    });
+    return (_ctx, _cache) => {
+      return openBlock(), createBlock(SheetShell, {
+        title: "搜索",
+        subtitle: isLinkMode.value ? "抖音 / 快手请粘贴分享链接" : "B 站全站视频搜索",
+        icon: "search",
+        "max-height": "90vh",
+        onClose: _cache[5] || (_cache[5] = ($event) => unref(ui).sheet = "")
+      }, {
+        default: withCtx(() => [
+          createElementVNode("div", _hoisted_1, [
+            createElementVNode("div", _hoisted_2, [
+              createVNode(Icon, {
+                name: "search",
+                size: 16
+              }),
+              withDirectives(createElementVNode("input", {
+                "onUpdate:modelValue": _cache[0] || (_cache[0] = ($event) => keyword.value = $event),
+                placeholder: isLinkMode.value ? "粘贴分享链接或文案" : "搜视频、UP 主、关键词",
+                onKeydown: withKeys(submit, ["enter"])
+              }, null, 40, _hoisted_3), [
+                [vModelText, keyword.value]
+              ]),
+              keyword.value ? (openBlock(), createElementBlock("button", {
+                key: 0,
+                class: "icon-btn clear",
+                onClick: _cache[1] || (_cache[1] = ($event) => keyword.value = "")
+              }, [
+                createVNode(Icon, {
+                  name: "close",
+                  size: 14
+                })
+              ])) : createCommentVNode("v-if", true)
+            ]),
+            createElementVNode("div", _hoisted_4, [
+              createElementVNode("button", {
+                class: "pill",
+                onClick: paste
+              }, [
+                createVNode(Icon, {
+                  name: "copy",
+                  size: 12
+                }),
+                _cache[6] || (_cache[6] = createTextVNode(
+                  " 从剪贴板解析",
+                  -1
+                  /* CACHED */
+                ))
+              ]),
+              createElementVNode("button", {
+                class: "pill",
+                onClick: _cache[2] || (_cache[2] = ($event) => keyword.value = "猫咪")
+              }, "猫咪"),
+              createElementVNode("button", {
+                class: "pill",
+                onClick: _cache[3] || (_cache[3] = ($event) => keyword.value = "编程")
+              }, "编程"),
+              createElementVNode("button", {
+                class: "pill",
+                onClick: _cache[4] || (_cache[4] = ($event) => keyword.value = "旅行")
+              }, "旅行")
+            ]),
+            unref(searchState).history.length && !unref(searchState).items.length ? (openBlock(), createElementBlock("div", _hoisted_5, [
+              _cache[7] || (_cache[7] = createElementVNode(
+                "span",
+                { class: "history__label" },
+                "最近搜索",
+                -1
+                /* CACHED */
+              )),
+              createElementVNode("div", _hoisted_6, [
+                (openBlock(true), createElementBlock(
+                  Fragment,
+                  null,
+                  renderList(unref(searchState).history, (word) => {
+                    return openBlock(), createElementBlock("button", {
+                      key: word,
+                      class: "chip",
+                      onClick: ($event) => quick(word)
+                    }, toDisplayString(word), 9, _hoisted_7);
+                  }),
+                  128
+                  /* KEYED_FRAGMENT */
+                ))
+              ])
+            ])) : createCommentVNode("v-if", true),
+            unref(searchState).loading ? (openBlock(), createElementBlock("div", _hoisted_8, [
+              (openBlock(), createElementBlock(
+                Fragment,
+                null,
+                renderList(4, (i) => {
+                  return createElementVNode("div", {
+                    key: i,
+                    class: "sk-row"
+                  }, [..._cache[8] || (_cache[8] = [
+                    createElementVNode(
+                      "div",
+                      { class: "skel sk-thumb" },
+                      null,
+                      -1
+                      /* CACHED */
+                    ),
+                    createElementVNode(
+                      "div",
+                      { class: "grow" },
+                      [
+                        createElementVNode("div", {
+                          class: "skel sk-line",
+                          style: { "width": "82%" }
+                        }),
+                        createElementVNode("div", {
+                          class: "skel sk-line",
+                          style: { "width": "46%" }
+                        })
+                      ],
+                      -1
+                      /* CACHED */
+                    )
+                  ])]);
+                }),
+                64
+                /* STABLE_FRAGMENT */
+              ))
+            ])) : unref(searchState).error ? (openBlock(), createElementBlock("div", _hoisted_9, [
+              createVNode(Icon, {
+                name: "alert",
+                size: 18
+              }),
+              createElementVNode(
+                "p",
+                null,
+                toDisplayString(unref(searchState).error),
+                1
+                /* TEXT */
+              ),
+              createElementVNode("button", {
+                class: "btn-ghost",
+                onClick: submit
+              }, "重试")
+            ])) : unref(searchState).items.length ? (openBlock(), createElementBlock("ul", _hoisted_10, [
+              (openBlock(true), createElementBlock(
+                Fragment,
+                null,
+                renderList(unref(searchState).items, (item) => {
+                  return openBlock(), createElementBlock("li", {
+                    key: item.id
+                  }, [
+                    createElementVNode("button", {
+                      class: "result",
+                      onClick: ($event) => play(item)
+                    }, [
+                      createElementVNode("div", _hoisted_12, [
+                        createElementVNode("img", {
+                          src: item.cover,
+                          alt: "",
+                          loading: "lazy",
+                          onError: hideImg
+                        }, null, 40, _hoisted_13),
+                        createElementVNode(
+                          "span",
+                          _hoisted_14,
+                          toDisplayString(unref(fmtTime)(item.duration)),
+                          1
+                          /* TEXT */
+                        )
+                      ]),
+                      createElementVNode("div", _hoisted_15, [
+                        createElementVNode(
+                          "p",
+                          _hoisted_16,
+                          toDisplayString(item.title),
+                          1
+                          /* TEXT */
+                        ),
+                        createElementVNode(
+                          "span",
+                          _hoisted_17,
+                          toDisplayString(item.author),
+                          1
+                          /* TEXT */
+                        ),
+                        createElementVNode("div", _hoisted_18, [
+                          createElementVNode("span", _hoisted_19, [
+                            createVNode(Icon, {
+                              name: "play",
+                              size: 9
+                            }),
+                            createTextVNode(
+                              " " + toDisplayString(unref(fmtCount)(item.stats.view)),
+                              1
+                              /* TEXT */
+                            )
+                          ]),
+                          createElementVNode("span", _hoisted_20, [
+                            createVNode(Icon, {
+                              name: "comment",
+                              size: 9
+                            }),
+                            createTextVNode(
+                              " " + toDisplayString(unref(fmtCount)(item.stats.comment)),
+                              1
+                              /* TEXT */
+                            )
+                          ])
+                        ])
+                      ])
+                    ], 8, _hoisted_11)
+                  ]);
+                }),
+                128
+                /* KEYED_FRAGMENT */
+              ))
+            ])) : (openBlock(), createElementBlock("div", _hoisted_21, [
+              createElementVNode("div", _hoisted_22, [
+                createVNode(Icon, {
+                  name: "compass",
+                  size: 22
+                })
+              ]),
+              createElementVNode(
+                "p",
+                _hoisted_23,
+                toDisplayString(isLinkMode.value ? "粘贴链接直接播" : "搜点什么"),
+                1
+                /* TEXT */
+              ),
+              createElementVNode(
+                "p",
+                _hoisted_24,
+                toDisplayString(isLinkMode.value ? "在抖音/快手点「分享 → 复制链接」，回来粘贴即可。插件会在容器里跟随跳转并解析直链。" : "B 站搜索不需要登录，输入关键词回车即可。"),
+                1
+                /* TEXT */
+              )
+            ]))
+          ])
+        ]),
+        _: 1
+        /* STABLE */
+      }, 8, ["subtitle"]);
+    };
+  }
+});
+const SearchSheet = /* @__PURE__ */ _export_sfc(_sfc_main, [["__scopeId", "data-v-819ad9eb"]]);
+export {
+  SearchSheet as default
+};
