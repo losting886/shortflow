@@ -103,6 +103,16 @@
         "icon": "play"
       },
       {
+        "id": "feed-search",
+        "title": {
+          "default": "ShortFlow Search",
+          "zh-CN": "流光搜索"
+        },
+        "slot": "drawer.footer",
+        "page": "dist/pages/search.html",
+        "icon": "search"
+      },
+      {
         "id": "feed-header",
         "title": {
           "default": "ShortFlow",
@@ -119,7 +129,7 @@
           "zh-CN": "流光设置"
         },
         "slot": "settings.general",
-        "page": "dist/pages/config.html",
+        "page": "dist/pages/settings.html",
         "icon": "settings"
       }
     ],
