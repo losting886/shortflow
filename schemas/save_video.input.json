@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "url": { "type": "string", "description": "分享链接" },
+    "platform": {
+      "type": "string",
+      "enum": ["bilibili", "douyin", "kuaishou"],
+      "description": "平台；与 id 一起使用时无需 url"
+    },
+    "id": { "type": "string", "description": "视频 ID，例如 BV 号或 aweme_id" }
+  },
+  "anyOf": [{ "required": ["url"] }, { "required": ["platform", "id"] }]
+}
