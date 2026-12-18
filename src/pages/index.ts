@@ -20,8 +20,6 @@ function showFatal(error: unknown): void {
   }
   box.style.display = 'block';
   box.textContent += '✕ ' + text + '\n';
-  const hint = document.getElementById('boot-hint');
-  if (hint) hint.textContent = '页面脚本执行出错。把上面的信息发给开发者即可定位。';
 }
 
 try {
@@ -38,7 +36,6 @@ try {
     }
   }
   app.mount('#app');
-  // 确认真的渲染出东西了再撤掉启动页
   requestAnimationFrame(() => {
     const root = document.getElementById('app');
     const boot = document.getElementById('boot');
