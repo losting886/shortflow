@@ -21,7 +21,7 @@ function emptyStats(): PlatformStats {
 
 function defaultState(): PersistedState {
   return {
-    version: 1,
+    version: 2,
     settings: { ...DEFAULT_SETTINGS },
     resume: null,
     history: [],
@@ -54,6 +54,9 @@ function mergeSettings(input: unknown): Settings {
     }
   }
   out.aiPanelHeight = clamp(out.aiPanelHeight, 0.18, 0.72);
+  out.topOpacity = clamp(out.topOpacity, 0.35, 1);
+  out.aiOpacity = clamp(out.aiOpacity, 0.3, 1);
+  out.feedColumns = out.feedColumns === 1 ? 1 : 2;
   out.aiPanelOpacity = clamp(out.aiPanelOpacity, 0.3, 1);
   out.aiPollMs = clamp(out.aiPollMs, 1200, 8000);
   out.chromeDelay = clamp(out.chromeDelay, 2, 15);
@@ -65,10 +68,11 @@ function mergeSettings(input: unknown): Settings {
   out.fontScale = clamp(out.fontScale, 0.85, 1.25);
   out.radiusScale = clamp(out.radiusScale, 0.6, 1.4);
   out.playbackRate = clamp(out.playbackRate, 0.5, 2);
-  if (!out.channelByPlatform || typeof out.channelByPlatform !== 'object') {
-    out.channelByPlatform = { ...DEFAULT_SETTINGS.channelByPlatform };
-  }
   if (out.theme !== 'dark' && out.theme !== 'light' && out.theme !== 'auto') out.theme = 'auto';
+  // 旧版默认紫色主色，统一迁到 B 站粉；旧的多余平台主色也映射到新选项
+  const accentMap: Record<string, string> = { flow: 'bili', dy: 'cyan', ks: 'orange' };
+  if (accentMap[out.accent]) out.accent = accentMap[out.accent];
+  if (!['bili', 'blue', 'cyan', 'orange'].includes(out.accent)) out.accent = 'bili';
   if (out.aiPosition !== 'bottom') out.aiPosition = 'top';
   return out;
 }
@@ -83,13 +87,7 @@ export async function loadState(force = false): Promise<PersistedState> {
         ...defaultState(),
         ...parsed,
         settings: mergeSettings(parsed.settings),
-        // 浅合并会让缺失的平台键变成 undefined（旧存档/写入中断），
-        // 页面直接读 stats.bilibili.watched 就会抛 TypeError，这里逐个兜底。
-        stats: {
-          bilibili: { ...emptyStats(), ...(parsed.stats?.bilibili || {}) },
-          douyin: { ...emptyStats(), ...(parsed.stats?.douyin || {}) },
-          kuaishou: { ...emptyStats(), ...(parsed.stats?.kuaishou || {}) }
-        },
+        stats: { ...defaultState().stats, ...(parsed.stats || {}) },
         history: Array.isArray(parsed.history) ? parsed.history : [],
         notes: Array.isArray(parsed.notes) ? parsed.notes : []
       };
