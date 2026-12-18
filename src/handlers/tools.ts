@@ -38,23 +38,15 @@ async function resolveTarget(args: Record<string, unknown>): Promise<FeedItem> {
     const cookie = platform ? await getCookie(platform) : '';
     return resolveLink(url, cookie);
   }
-  const platform = str(args.platform) as Platform;
   const id = str(args.id).trim();
-  if (!platform || !id) {
-    throw new FlowError('PARAM', '需要提供 url，或者 platform + id');
+  if (!id) {
+    throw new FlowError('PARAM', '需要提供 url，或者 bvid / aid');
   }
-  if (platform === 'bilibili') {
-    const { detailByBvid, detailByAid } = await import('../platforms/bilibili');
-    const cookie = await getCookie('bilibili');
-    if (/^BV/i.test(id)) return detailByBvid(id, cookie);
-    if (/^av\d+$/i.test(id)) return detailByAid(id.replace(/^av/i, ''), cookie);
-    return detailByBvid(id, cookie);
-  }
-  const cookie = await getCookie(platform);
-  return resolveLink(
-    platform === 'douyin' ? `https://www.douyin.com/video/${id}` : `https://www.kuaishou.com/short-video/${id}`,
-    cookie
-  );
+  const { detailByBvid, detailByAid } = await import('../platforms/bilibili');
+  const cookie = await getCookie('bilibili');
+  if (/^BV/i.test(id)) return detailByBvid(id, cookie);
+  if (/^av\d+$/i.test(id)) return detailByAid(id.replace(/^av/i, ''), cookie);
+  return detailByBvid(id, cookie);
 }
 
 export const toolHandlers: HandlerTable = {
