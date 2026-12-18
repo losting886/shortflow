@@ -15,7 +15,7 @@
         margin: 0;
         padding: 0;
         height: 100%;
-        background: #0a0b11;
+        background: var(--sf-bg, #0a0b11);
         overflow: hidden;
       }
       #app {
@@ -24,8 +24,9 @@
         right: 0;
         bottom: 0;
         left: 0;
-        /* 即使 base.css 加载失败，也要保证文字可见，而不是黑底黑字 */
-        color: #eef1f8;
+        /* 跟随主题变量；base.css 没加载时退回浅色字，绝不黑底黑字/白底白字 */
+        color: var(--sf-text, #eef1f8);
+        background: var(--sf-bg, #0a0b11);
         font: 14px/1.5 system-ui, -apple-system, 'Noto Sans CJK SC', sans-serif;
       }
       #boot {
@@ -155,15 +156,12 @@
       })();
     </script>
     <script src="/__aicode/vue.global.prod.js"></script>
-    <script src="/__aicode/aicode-ui-vue.js"></script>
     <script src="/__aicode/aicode.js"></script>
-    <script type="module" crossorigin src="./assets/index-DD8qOHiw.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/_aicode-vue-global-CU8ROXQu.js">
-    <link rel="modulepreload" crossorigin href="./assets/defaults-CZ_1IBGt.js">
-    <link rel="modulepreload" crossorigin href="./assets/state-C4N70wH9.js">
-    <link rel="stylesheet" crossorigin href="./assets/defaults-Bbou6r5H.css">
-    <link rel="stylesheet" crossorigin href="./assets/index-3MKDmhOi.css">
-    <link rel="stylesheet" crossorigin href="./assets/base-gf6ejNaS.css">
+    <script type="module" crossorigin src="./assets/index-YnjrIzbJ.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/_plugin-vue_export-helper-B_Li4dLD.js">
+    <link rel="modulepreload" crossorigin href="./assets/base-BuX28dj9.js">
+    <link rel="stylesheet" crossorigin href="./assets/base-C7MgSN-I.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-D3oPeX_q.css">
   </head>
   <body>
     <div id="app"></div>
@@ -184,5 +182,6 @@
       <div class="hint" id="boot-hint">正在启动…</div>
       <pre id="boot-error"></pre>
     </div>
+    <script src="/__aicode/aicode-ui-vue.js"></script>
   </body>
 </html>
