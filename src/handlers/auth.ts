@@ -10,7 +10,7 @@ import * as bili from '../platforms/bilibili';
 
 export type HandlerTable = Record<string, PluginHandler>;
 
-const PLATFORMS: Platform[] = ['bilibili', 'douyin', 'kuaishou'];
+const PLATFORMS: Platform[] = ['bilibili'];
 const cache = new Map<string, { at: number; status: AuthStatus }>();
 const TTL = 45_000;
 
@@ -57,11 +57,8 @@ export const authHandlers: HandlerTable = {
     const platform = str(args.platform, 'bilibili') as Platform;
     const cookie = str(args.cookie) || (await getCookie(platform));
     if (!cookie) throw new FlowError('NO_COOKIE', '还没有填 Cookie');
-    if (platform === 'bilibili') {
-      const result = await bili.probe(cookie);
-      return { ok: result.ok, message: result.message };
-    }
-    return { ok: true, message: '已记录 Cookie（该平台没有免费的资料接口，实际以播放是否成功为准）' };
+    const result = await bili.probe(cookie);
+    return { ok: result.ok, message: result.message };
   },
 
   'auth.cookie.set': async (args) => {
@@ -70,11 +67,9 @@ export const authHandlers: HandlerTable = {
     const cookie = normalizeCookie(str(args.cookie));
     if (!cookie) throw new FlowError('PARAM', 'Cookie 为空');
     if (cookie.length > 60000) throw new FlowError('PARAM', 'Cookie 过长');
-    if (platform === 'bilibili') {
-      const probe = await bili.probe(cookie);
-      if (!probe.ok) {
-        throw new FlowError('COOKIE_INVALID', probe.message, '请确认复制的是浏览器里已登录状态下的完整 Cookie。');
-      }
+    const probe = await bili.probe(cookie);
+    if (!probe.ok) {
+      throw new FlowError('COOKIE_INVALID', probe.message, '请确认复制的是浏览器里已登录状态下的完整 Cookie。');
     }
     await setCookie(platform, cookie);
     cache.delete(platform);
@@ -119,12 +114,8 @@ export const authHandlers: HandlerTable = {
 
   'auth.openLoginPage': async (args) => {
     const platform = str(args.platform, 'bilibili') as Platform;
-    const urls: Record<string, string> = {
-      bilibili: 'https://passport.bilibili.com/login',
-      douyin: 'https://www.douyin.com/',
-      kuaishou: 'https://www.kuaishou.com/'
-    };
-    await hostCall('host.ui.openUrl', { url: urls[platform] || urls.bilibili });
-    return { ok: true, url: urls[platform] || urls.bilibili };
+    const url = 'https://passport.bilibili.com/login';
+    await hostCall('host.ui.openUrl', { url });
+    return { ok: true, url };
   }
 };
