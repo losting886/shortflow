@@ -1,7 +1,8 @@
 /**
- * 页面 store：整个插件页只有这一份状态。
- * 之所以不用 provide/inject：AI HUD、舞台、浮层按钮都要读同一份数据，
- * 单例 reactive 最省事，也不会因为组件层级调整而断链。
+ * 页面 store（v3）：
+ * - 底部导航 5 个 tab（home / hot / search / me / settings）
+ * - 所有弹层改为全屏页面栈（ui.pages），逐层压栈、返回出栈
+ * - 首页点卡片先进入视频详情页，详情页再进沉浸播放页
  */
 import { computed, reactive, shallowRef } from 'vue';
 import { DEFAULT_SETTINGS } from '../../lib/defaults';
@@ -9,128 +10,128 @@ import type {
   AuthStatus,
   CommentItem,
   FeedItem,
+  HistoryEntry,
+  NoteEntry,
   PersistedState,
-  Platform,
   PlayInfo,
   Settings
 } from '../../lib/types';
-import { normalizeError, rpc, toast } from './bridge';
+import { normalizeError, rpc } from './bridge';
 
-export { fmtCount, fmtTime, normalizeError, platformAccent, platformName, rpc, timeAgo } from './bridge';
+export {
+  fmtCount,
+  fmtDateShort,
+  fmtFullDate,
+  fmtTime,
+  normalizeError as normalize,
+  platformAccent,
+  platformName,
+  rpc,
+  timeAgo
+} from './bridge';
 
-export interface ChannelDef {
-  id: string;
-  name: string;
-  hint: string;
-  mode: 'feed' | 'link' | 'mixed';
-}
+export type TabName = 'home' | 'hot' | 'search' | 'me' | 'settings';
+export type PageName = 'detail' | 'comments' | 'replies' | 'player' | 'login' | 'note' | 'diag' | 'more';
+export type ViewName = TabName;
 
-export interface DanmakuItem {
-  t: number;
-  text: string;
-  color: string;
-  mode: number;
+export interface PageRoute {
+  key: string;
+  name: PageName;
+  item?: FeedItem;
+  startAt?: number;
+  reason?: string;
+  rootId?: string;
+  rootComment?: CommentItem;
+  position?: number;
 }
 
 export const settings = reactive<Settings>({ ...DEFAULT_SETTINGS });
 
-export const flow = reactive({
-  booted: true,
+export const ui = reactive({
+  view: 'home' as TabName,
+  pages: [] as PageRoute[],
+  loginReason: '',
+  aiOpen: false,
   booting: true,
-  bootError: '',
-  platform: 'bilibili' as Platform,
-  channel: 'popular',
-  channels: {
-    bilibili: [],
-    douyin: [],
-    kuaishou: []
-  } as Record<Platform, ChannelDef[]>,
-  items: [] as FeedItem[],
-  index: 0,
-  next: null as string | null,
-  loading: false,
-  loadingMore: false,
-  error: '',
-  notes: [] as string[],
-  guest: true,
-  play: null as PlayInfo | null,
-  playError: '',
-  playLoading: false,
-  liked: false,
-  faved: false,
-  coined: false,
-  statuses: {} as Record<string, AuthStatus | null>,
-  currentTime: 0,
-  duration: 0,
-  playing: false,
-  waiting: false,
-  buffered: 0,
-  muted: true,
-  rate: 1,
-  danmaku: [] as DanmakuItem[],
-  danmakuOn: false,
-  danmakuNote: '',
-  pendingSeek: 0,
-  resumeHint: '',
-  queueSyncedAt: 0,
-  watchedSeconds: 0
+  bootError: ''
 });
 
-export const ui = reactive({
-  sheet: '' as
-    | ''
-    | 'comments'
-    | 'settings'
-    | 'login'
-    | 'onboard'
-    | 'diag'
-    | 'search'
-    | 'history'
-    | 'note'
-    | 'info'
-    | 'quick',
-  aiExpanded: false,
-  aiFocus: '',
-  aiUnread: 0,
-  showChrome: true,
-  immersive: false,
-  busy: '' as '' | 'like' | 'fav' | 'coin' | 'comment' | 'login' | 'search',
-  loginPlatform: 'bilibili' as Platform,
-  loginReason: '',
-  gestureFlash: '' as '' | 'play' | 'pause' | 'like' | 'speed' | 'seek-f' | 'seek-b'
+export const flow = reactive({
+  channel: 'popular',
+  guest: true,
+  status: null as AuthStatus | null,
+  overlayOpen: false,
+  resume: null as { item: FeedItem; position: number; index: number; channel: string } | null,
+
+  feed: {
+    items: [] as FeedItem[],
+    loading: false,
+    loadingMore: false,
+    error: '',
+    notes: [] as string[],
+    next: null as string | null,
+    loaded: false
+  },
+
+  hot: {
+    items: [] as FeedItem[],
+    loading: false,
+    error: '',
+    loaded: false
+  },
+
+  search: {
+    keyword: '',
+    loading: false,
+    results: [] as FeedItem[],
+    error: '',
+    next: null as string | null,
+    history: [] as string[],
+    hotWords: [] as string[],
+    hotLoaded: false
+  },
+
+  stats: {
+    watched: 0,
+    seconds: 0,
+    likes: 0,
+    favs: 0,
+    comments: 0,
+    opened: 0
+  } as Record<string, number>,
+  historyList: [] as HistoryEntry[],
+  notes: [] as NoteEntry[],
+
+  player: {
+    from: 'home' as TabName,
+    items: [] as FeedItem[],
+    index: 0,
+    play: null as PlayInfo | null,
+    playLoading: false,
+    playError: '',
+    liked: false,
+    faved: false,
+    coined: false,
+    followed: false,
+    playing: false,
+    waiting: false,
+    currentTime: 0,
+    duration: 0,
+    buffered: 0,
+    muted: true,
+    rate: 1,
+    danmakuOn: false,
+    danmaku: [] as Array<{ t: number; text: string; color: string; mode: number }>,
+    danmakuNote: '',
+    showChrome: true,
+    expandedTitle: false,
+    gestureFlash: '' as '' | 'play' | 'pause' | 'like' | 'speed' | 'seek-f' | 'seek-b'
+  },
+
+  diag: { entries: [] as Array<Record<string, unknown>> }
 });
 
 export const toasts = reactive<Array<{ id: number; text: string; kind: 'info' | 'error' | 'ok'; hint?: string }>>([]);
-
-export const commentsState = reactive({
-  itemKey: '',
-  loading: false,
-  items: [] as CommentItem[],
-  next: null as string | null,
-  total: 0,
-  notes: [] as string[],
-  sort: 'hot' as 'hot' | 'new',
-  draft: '',
-  sending: false,
-  error: ''
-});
-
-export const searchState = reactive({
-  keyword: '',
-  loading: false,
-  items: [] as FeedItem[],
-  error: '',
-  next: null as string | null,
-  history: [] as string[]
-});
-
-export const historyState = reactive({
-  loading: false,
-  items: [] as PersistedState['history'],
-  stats: null as PersistedState['stats'] | null,
-  notes: [] as PersistedState['notes']
-});
-
 export const videoEl = shallowRef<HTMLVideoElement | null>(null);
 
 let toastSeq = 0;
@@ -149,31 +150,36 @@ export function pushError(error: unknown, fallback = '操作失败'): void {
   pushToast(err.message || fallback, 'error', err.hint);
 }
 
-export const currentItem = computed<FeedItem | null>(() => flow.items[flow.index] || null);
-export const authed = computed(() => Boolean(flow.statuses[flow.platform]?.loggedIn));
+export const currentItem = computed<FeedItem | null>(
+  () => flow.player.items[flow.player.index] || null
+);
+export const authed = computed(() => Boolean(flow.status?.loggedIn));
 export const progress = computed(() => {
-  const total = flow.duration || currentItem.value?.duration || 0;
-  return total > 0 ? Math.min(1, flow.currentTime / total) : 0;
+  const total = flow.player.duration || currentItem.value?.duration || 0;
+  return total > 0 ? Math.min(1, flow.player.currentTime / total) : 0;
 });
+export const currentRoute = computed<PageRoute | null>(() => ui.pages[ui.pages.length - 1] || null);
 
 /* ── 主题 ── */
 
-export function applyTheme(hostTheme = 'dark'): void {
+export function applyTheme(hostTheme?: string): void {
   const root = document.documentElement;
-  const mode = settings.theme === 'auto' ? hostTheme : settings.theme;
+  const host = hostTheme || root.dataset.hostTheme || 'dark';
+  if (hostTheme) root.dataset.hostTheme = hostTheme;
+  const mode = settings.theme === 'auto' ? host : settings.theme;
   root.dataset.mode = mode === 'light' ? 'light' : 'dark';
   root.dataset.accent = settings.accent;
   root.dataset.motion = settings.reduceMotion ? 'off' : 'on';
   root.style.setProperty('--sf-rs', String(settings.radiusScale));
   root.style.setProperty('--sf-fs', String(settings.fontScale));
-  root.style.setProperty('--sf-blur', settings.aiPanelBlur ? '22px' : '0px');
-  document.body.style.background = mode === 'light' ? 'var(--sf-bg)' : '#05060a';
+  root.style.setProperty('--sf-top-o', String(settings.topOpacity));
+  root.style.setProperty('--sf-ai-o', String(settings.aiOpacity));
 }
 
 let saveTimer: number | null = null;
 export function patchSettings(patch: Partial<Settings>, immediate = false): void {
   Object.assign(settings, patch);
-  applyTheme(document.documentElement.dataset.mode === 'light' ? 'light' : 'dark');
+  applyTheme();
   if (saveTimer) window.clearTimeout(saveTimer);
   const run = () => {
     saveTimer = null;
@@ -183,236 +189,241 @@ export function patchSettings(patch: Partial<Settings>, immediate = false): void
   else saveTimer = window.setTimeout(run, 420);
 }
 
-let queueTimer: number | null = null;
-export function syncQueue(delay = 600): void {
-  if (queueTimer) window.clearTimeout(queueTimer);
-  queueTimer = window.setTimeout(() => {
-    queueTimer = null;
-    void rpc('feed.queue.sync', {
-      platform: flow.platform,
-      channel: flow.channel,
-      items: flow.items.slice(0, 40),
-      index: flow.index
-    }).catch(() => undefined);
-  }, delay);
+export function setView(next: TabName): void {
+  ui.pages.splice(0, ui.pages.length);
+  if (ui.view === next) return;
+  ui.view = next;
+  if (next === 'hot' && !flow.hot.loaded) void loadHot();
+  if (next === 'me') void loadUserData();
+  if (next === 'search' && !flow.search.hotLoaded) void loadHotWords();
 }
 
-let progressTimer: number | null = null;
-export function saveProgress(delay = 900): void {
-  const item = currentItem.value;
-  if (!item) return;
-  if (progressTimer) window.clearTimeout(progressTimer);
-  progressTimer = window.setTimeout(() => {
-    progressTimer = null;
-    void rpc('feed.progress', {
-      item,
-      index: flow.index,
-      position: flow.currentTime,
-      channel: flow.channel
-    }).catch(() => undefined);
-  }, delay);
+/* ── 页面栈 ── */
+
+let routeSeq = 0;
+
+export function openPage(name: PageName, extra: Partial<PageRoute> = {}): void {
+  const top = ui.pages[ui.pages.length - 1];
+  if (top && top.name === name && (name === 'login' || name === 'diag' || name === 'more')) return;
+  if (name === 'login') ui.loginReason = extra.reason || '';
+  ui.pages.push({ key: `${name}-${++routeSeq}`, name, ...extra });
 }
 
-export function switchPlatform(next: Platform): void {
-  if (flow.platform === next) return;
-  flow.platform = next;
-  flow.channel = settings.channelByPlatform[next] || flow.channels[next][0]?.id || 'popular';
-  flow.items = [];
-  flow.index = 0;
-  flow.play = null;
-  flow.next = null;
-  flow.danmaku = [];
-  flow.danmakuOn = false;
-  patchSettings({ lastPlatform: next, channelByPlatform: { ...settings.channelByPlatform, [next]: flow.channel } });
-  void loadFeed(true);
-}
-
-export async function loadFeed(reset: boolean, channel?: string): Promise<void> {
-  if (flow.loading) return;
-  if (channel && channel !== flow.channel) {
-    flow.channel = channel;
-    reset = true;
+export function backPage(): boolean {
+  if (!ui.pages.length) return false;
+  const removed = ui.pages.pop();
+  if (removed && removed.name === 'player') {
+    const video = videoEl.value;
+    if (video) video.pause();
+    flow.player.playing = false;
+    void flushProgress();
   }
-  flow.loading = true;
+  return true;
+}
+
+export function openDetail(item: FeedItem, startAt = 0): void {
+  if (!item || !item.id) return;
+  openPage('detail', { item, startAt });
+}
+
+export function requireLogin(reason: string): boolean {
+  if (authed.value) return true;
+  openPage('login', { reason });
+  return false;
+}
+
+/* ── 首页 / 热门 / 搜索 ── */
+
+export async function loadFeed(reset = false): Promise<void> {
+  if (flow.feed.loading) return;
+  flow.feed.loading = true;
   if (reset) {
-    flow.error = '';
-    flow.notes = [];
+    flow.feed.error = '';
+    flow.feed.notes = [];
   }
   try {
-    const page = await rpc<{
-      items: FeedItem[];
-      next: string | null;
-      notes: string[];
-      guest: boolean;
-    }>('feed.list', {
-      platform: flow.platform,
+    const page = await rpc<{ items: FeedItem[]; next: string | null; notes: string[]; guest: boolean }>('feed.list', {
+      platform: 'bilibili',
       channel: flow.channel,
-      cursor: reset ? null : flow.next
+      cursor: reset ? null : flow.feed.next
     });
     flow.guest = Boolean(page.guest);
-    flow.notes = page.notes || [];
+    flow.feed.notes = page.notes || [];
     if (reset) {
-      flow.items = page.items;
-      flow.index = 0;
-      flow.next = page.next;
-      await playCurrent(true);
+      flow.feed.items = page.items || [];
+      flow.feed.next = page.next;
     } else {
-      const known = new Set(flow.items.map((item) => `${item.platform}:${item.id}`));
-      flow.items = flow.items.concat(page.items.filter((item) => !known.has(`${item.platform}:${item.id}`)));
-      flow.next = page.next;
+      const known = new Set(flow.feed.items.map((item) => item.id));
+      flow.feed.items = flow.feed.items.concat((page.items || []).filter((item) => !known.has(item.id)));
+      flow.feed.next = page.next;
     }
-    syncQueue(200);
+    flow.feed.loaded = true;
   } catch (error) {
     const err = normalizeError(error);
-    flow.error = err.message;
-    flow.notes = err.hint ? [err.hint] : [];
+    flow.feed.error = err.message;
+    flow.feed.notes = err.hint ? [err.hint] : [];
   } finally {
-    flow.loading = false;
-    patchSettings({ channelByPlatform: { ...settings.channelByPlatform, [flow.platform]: flow.channel } });
+    flow.feed.loading = false;
   }
 }
 
-export async function loadMore(): Promise<void> {
-  if (!flow.next || flow.loadingMore) return;
-  flow.loadingMore = true;
+export async function loadMoreFeed(): Promise<void> {
+  if (!flow.feed.next || flow.feed.loadingMore || flow.feed.loading) return;
+  flow.feed.loadingMore = true;
   try {
-    const page = await rpc<{ items: FeedItem[]; next: string | null }>('feed.list', {
-      platform: flow.platform,
-      channel: flow.channel,
-      cursor: flow.next
-    });
-    const known = new Set(flow.items.map((item) => `${item.platform}:${item.id}`));
-    flow.items = flow.items.concat(page.items.filter((item) => !known.has(`${item.platform}:${item.id}`)));
-    flow.next = page.next;
-    syncQueue(300);
-  } catch (error) {
-    pushError(error);
+    await loadFeed(false);
   } finally {
-    flow.loadingMore = false;
+    flow.feed.loadingMore = false;
   }
 }
 
-/**
- * 预取缓存。
- *
- * 滑动卡顿的主要原因是每次切片都要现取直链（一次网络往返 300~800ms）。
- * 这里提前把下一个视频的直链解析好缓存起来，切过去时直接命中，滑动就是瞬时的。
- * 命中后立即删除，避免直链过期后被复用。
- */
-const prefetchCache = new Map<string, PlayInfo>();
-let prefetching: string | null = null;
-
-function prefetchKey(item: { platform: string; id: string }): string {
-  return `${item.platform}:${item.id}`;
+export async function switchChannel(channel: string): Promise<void> {
+  if (flow.channel === channel) return;
+  flow.channel = channel;
+  flow.feed.items = [];
+  flow.feed.next = null;
+  flow.feed.loaded = false;
+  await loadFeed(true);
+  patchSettings({ lastChannel: channel });
 }
 
-export function prefetchNext(): void {
-  if (!settings.preloadNext || settings.dataSaver) return;
-  const next = flow.items[flow.index + 1];
-  if (!next) return;
-  const key = prefetchKey(next);
-  if (prefetchCache.has(key) || prefetching === key) return;
-  prefetching = key;
-  void rpc<{ play: PlayInfo }>('feed.play', { item: next, quality: settings.quality })
-    .then((result) => {
-      if (result?.play?.url) {
-        prefetchCache.set(key, result.play);
-        // 只保留最近 2 个，避免内存与直链堆积。
-        if (prefetchCache.size > 2) {
-          const first = prefetchCache.keys().next().value;
-          if (first) prefetchCache.delete(first);
-        }
-      }
-    })
-    .catch(() => undefined)
-    .finally(() => {
-      if (prefetching === key) prefetching = null;
+export async function loadHot(): Promise<void> {
+  if (flow.hot.loading) return;
+  flow.hot.loading = true;
+  flow.hot.error = '';
+  try {
+    const page = await rpc<{ items: FeedItem[]; notes: string[] }>('feed.list', {
+      platform: 'bilibili',
+      channel: 'ranking',
+      cursor: null
     });
+    flow.hot.items = page.items || [];
+    flow.hot.loaded = true;
+  } catch (error) {
+    flow.hot.error = normalizeError(error).message;
+  } finally {
+    flow.hot.loading = false;
+  }
 }
 
-export async function playCurrent(resetPosition = false): Promise<void> {
+export async function loadHotWords(): Promise<void> {
+  try {
+    const result = await rpc<{ words: string[] }>('feed.hotwords');
+    flow.search.hotWords = result.words || [];
+  } catch {
+    flow.search.hotWords = [];
+  } finally {
+    flow.search.hotLoaded = true;
+  }
+}
+
+export async function doSearch(keyword?: string): Promise<void> {
+  const text = (keyword ?? flow.search.keyword).trim();
+  if (!text) return;
+  flow.search.keyword = text;
+  flow.search.loading = true;
+  flow.search.error = '';
+  try {
+    const page = await rpc<{ items: FeedItem[]; next: string | null }>('feed.search', { keyword: text, page: 1 });
+    flow.search.results = page.items || [];
+    flow.search.next = page.next;
+    if (!flow.search.history.includes(text)) {
+      flow.search.history = [text, ...flow.search.history].slice(0, 10);
+    }
+  } catch (error) {
+    flow.search.error = normalizeError(error).message;
+    flow.search.results = [];
+  } finally {
+    flow.search.loading = false;
+  }
+}
+
+/* ── 沉浸播放页（PlayerView） ── */
+
+export function openPlayer(items: FeedItem[], index: number, from: TabName = 'home', startAt = 0): void {
+  if (!items.length) return;
+  flow.player.from = from;
+  flow.player.items = items.slice();
+  flow.player.index = Math.max(0, Math.min(index, items.length - 1));
+  flow.player.expandedTitle = false;
+  flow.player.showChrome = true;
+  openPage('player');
+  void startCurrent(startAt);
+}
+
+export async function closePlayer(): Promise<void> {
+  const video = videoEl.value;
+  if (video) video.pause();
+  await flushProgress();
+  flow.player.playing = false;
+  if (ui.pages.length && ui.pages[ui.pages.length - 1].name === 'player') ui.pages.pop();
+}
+
+export async function startCurrent(seekTo = 0): Promise<void> {
   const item = currentItem.value;
   if (!item) return;
-  flow.playLoading = true;
-  flow.playError = '';
-  flow.liked = false;
-  flow.faved = false;
-  flow.coined = false;
-  flow.danmaku = [];
-  flow.danmakuNote = '';
-  if (resetPosition) flow.currentTime = 0;
+  const p = flow.player;
+  p.playLoading = true;
+  p.playError = '';
+  p.liked = false;
+  p.faved = false;
+  p.coined = false;
+  p.followed = false;
+  p.danmakuOn = false;
+  p.danmaku = [];
+  p.danmakuNote = '';
+  p.currentTime = seekTo;
+  p.duration = item.duration || 0;
+  p.buffered = 0;
   try {
-    // 命中预取就直接用，省掉一次网络往返。
-    const key = prefetchKey(item);
-    const cached = prefetchCache.get(key);
-    if (cached) {
-      prefetchCache.delete(key);
-      flow.play = cached;
-      flow.guest = false;
-      flow.duration = item.duration;
-      if (flow.danmakuOn) void loadDanmaku();
-      // 播放后立刻预取下下个，保持滑动连续。
-      window.setTimeout(prefetchNext, 600);
-      return;
-    }
     const result = await rpc<{ play: PlayInfo; guest: boolean }>('feed.play', {
       item,
       quality: settings.quality
     });
-    flow.play = result.play;
+    p.play = result.play;
     flow.guest = result.guest;
-    flow.duration = item.duration;
-    if (flow.danmakuOn) void loadDanmaku();
-    // 取到当前直链后，趁用户还在看，提前解析下一个。
-    window.setTimeout(prefetchNext, 600);
+    void syncOverlayQueue(flow.player.items, flow.player.index);
   } catch (error) {
     const err = normalizeError(error);
-    flow.playError = err.message;
-    flow.play = null;
-    if (err.hint) pushToast(err.hint, 'error');
+    p.play = null;
+    p.playError = err.message;
   } finally {
-    flow.playLoading = false;
+    p.playLoading = false;
   }
 }
 
-export async function selectIndex(target: number, options: { keepPosition?: number } = {}): Promise<void> {
-  if (target < 0 || target >= flow.items.length) return;
+export async function selectPlayerIndex(target: number, seekTo = 0): Promise<void> {
+  if (target < 0 || target >= flow.player.items.length) return;
   await flushProgress();
-  flow.index = target;
-  flow.pendingSeek = options.keepPosition || 0;
-  await playCurrent(true);
-  if (flow.pendingSeek > 0 && videoEl.value) {
-    try {
-      videoEl.value.currentTime = flow.pendingSeek;
-    } catch {
-      /* 元数据未就绪，等 loadedmetadata */
-    }
-  }
-  syncQueue(300);
+  flow.player.index = target;
+  flow.player.expandedTitle = false;
+  await startCurrent(seekTo);
 }
 
 export function nextVideo(): void {
-  if (flow.index + 1 >= flow.items.length) {
-    if (flow.next) {
-      void loadMore().then(() => {
-        if (flow.index + 1 < flow.items.length) void selectIndex(flow.index + 1);
-      });
-    } else if (flow.items.length) {
-      pushToast('已经是最后一个了', 'info');
-    }
+  const p = flow.player;
+  if (p.index + 1 < p.items.length) {
+    void selectPlayerIndex(p.index + 1);
     return;
   }
-  void selectIndex(flow.index + 1);
+  const extra = flow.feed.items.filter((item) => !p.items.some((row) => row.id === item.id));
+  if (extra.length) {
+    p.items = p.items.concat(extra);
+    void selectPlayerIndex(p.index + 1);
+  } else {
+    pushToast('已经是最后一个了', 'info');
+  }
 }
 
 export function prevVideo(): void {
-  if (flow.index <= 0) {
+  if (flow.player.index <= 0) {
     pushToast('已经是第一个了', 'info');
     return;
   }
-  void selectIndex(flow.index - 1);
+  void selectPlayerIndex(flow.player.index - 1);
 }
 
+let progressTimer: number | null = null;
 export async function flushProgress(): Promise<void> {
   const item = currentItem.value;
   if (!item) return;
@@ -422,133 +433,214 @@ export async function flushProgress(): Promise<void> {
   }
   await rpc('feed.progress', {
     item,
-    index: flow.index,
-    position: flow.currentTime,
+    index: flow.player.index,
+    position: flow.player.currentTime,
     channel: flow.channel
   }).catch(() => undefined);
-}
-
-export async function loadDanmaku(): Promise<void> {
-  const item = currentItem.value;
-  if (!item) return;
-  try {
-    const result = await rpc<{ items: DanmakuItem[]; note?: string }>('feed.danmaku', { item });
-    flow.danmaku = result.items || [];
-    flow.danmakuNote = result.note || '';
-  } catch (error) {
-    flow.danmakuNote = normalizeError(error).message;
+  if (flow.player.currentTime > 3) {
+    flow.resume = { item, position: flow.player.currentTime, index: flow.player.index, channel: flow.channel };
   }
 }
 
-export function toggleDanmaku(): void {
-  flow.danmakuOn = !flow.danmakuOn;
-  if (flow.danmakuOn) {
-    if (!flow.danmaku.length) void loadDanmaku();
-    else toast('弹幕已开');
-  } else {
-    toast('弹幕已关');
+export function saveProgress(delay = 900): void {
+  if (!currentItem.value) return;
+  if (progressTimer) window.clearTimeout(progressTimer);
+  progressTimer = window.setTimeout(() => {
+    progressTimer = null;
+    void flushProgress();
+  }, delay);
+}
+
+export async function saveItemProgress(item: FeedItem, position: number, index = 0): Promise<void> {
+  await rpc('feed.progress', { item, index, position, channel: flow.channel }).catch(() => undefined);
+  if (position > 3) {
+    flow.resume = { item, position, index, channel: flow.channel };
   }
 }
 
 export async function togglePlay(): Promise<void> {
   const video = videoEl.value;
   if (!video) return;
-  if (video.paused) {
-    await video.play().catch(() => undefined);
-  } else {
-    video.pause();
-  }
+  if (video.paused) await video.play().catch(() => undefined);
+  else video.pause();
 }
 
 export async function seekTo(seconds: number): Promise<void> {
   const video = videoEl.value;
   if (!video) return;
-  const total = flow.duration || video.duration || 0;
-  video.currentTime = Math.max(0, Math.min(total || seconds, seconds));
-  flow.currentTime = video.currentTime;
+  const total = flow.player.duration || video.duration || 0;
+  const value = Math.max(0, Math.min(total || seconds, seconds));
+  try {
+    video.currentTime = value;
+  } catch {
+    /* 元数据未就绪 */
+  }
+  flow.player.currentTime = value;
 }
 
 export function seekBy(delta: number): void {
   const video = videoEl.value;
   if (!video) return;
   void seekTo((video.currentTime || 0) + delta);
-  ui.gestureFlash = delta > 0 ? 'seek-f' : 'seek-b';
-  window.setTimeout(() => (ui.gestureFlash = ''), 460);
+  flash(delta > 0 ? 'seek-f' : 'seek-b');
 }
 
-export function flash(kind: typeof ui.gestureFlash): void {
-  ui.gestureFlash = kind;
+export function flash(kind: typeof flow.player.gestureFlash): void {
+  flow.player.gestureFlash = kind;
   window.setTimeout(() => {
-    if (ui.gestureFlash === kind) ui.gestureFlash = '';
+    if (flow.player.gestureFlash === kind) flow.player.gestureFlash = '';
   }, 520);
 }
 
-export async function ensureLogin(reason: string): Promise<boolean> {
-  if (authed.value) return true;
-  ui.loginPlatform = flow.platform;
-  ui.loginReason = reason;
-  ui.sheet = 'login';
-  return false;
+/* ── 登录 ── */
+
+export async function refreshAuth(force = true): Promise<void> {
+  try {
+    const result = await rpc<{ status: AuthStatus }>('auth.status', { platform: 'bilibili', force });
+    if (result.status) flow.status = result.status;
+    flow.guest = !result.status?.loggedIn;
+  } catch {
+    /* 状态探测失败不影响播放 */
+  }
 }
 
+export async function refreshAccount(): Promise<void> {
+  await refreshAuth(true);
+  await loadUserData();
+}
+
+export async function loadUserData(): Promise<void> {
+  try {
+    const data = await rpc<{ state: PersistedState }>('state.load');
+    const stats = data.state.stats?.bilibili || ({} as Record<string, number>);
+    flow.stats = { ...stats };
+    flow.historyList = data.state.history || [];
+    flow.notes = data.state.notes || [];
+    flow.resume = data.state.resume
+      ? {
+          item: data.state.resume.item,
+          position: data.state.resume.position,
+          index: data.state.resume.index,
+          channel: data.state.resume.channel
+        }
+      : null;
+  } catch {
+    /* ignore */
+  }
+}
+
+export async function logout(): Promise<void> {
+  await rpc('auth.logout', { platform: 'bilibili' }).catch(() => undefined);
+  await refreshAuth(true);
+  pushToast('已退出登录', 'ok');
+}
+
+/* ── 通用互动（详情页 / 播放页共用） ── */
+
+export async function actLike(item: FeedItem, value: boolean): Promise<string> {
+  const result = await rpc<{ message: string }>('feed.action', { item, action: 'like', value });
+  item.stats.like = Math.max(0, (item.stats.like || 0) + (value ? 1 : -1));
+  flow.stats.likes = Math.max(0, (flow.stats.likes || 0) + (value ? 1 : -1));
+  return result.message || (value ? '已点赞' : '已取消点赞');
+}
+
+export async function actFav(item: FeedItem): Promise<string> {
+  const result = await rpc<{ message: string }>('feed.action', { item, action: 'fav' });
+  item.stats.fav = (item.stats.fav || 0) + 1;
+  flow.stats.favs = (flow.stats.favs || 0) + 1;
+  return result.message || '已收藏';
+}
+
+export async function actCoin(item: FeedItem): Promise<string> {
+  const result = await rpc<{ message: string }>('feed.action', { item, action: 'coin' });
+  item.stats.coin = (item.stats.coin || 0) + 1;
+  return result.message || '投币成功';
+}
+
+export async function actFollow(item: FeedItem, value: boolean): Promise<string> {
+  const result = await rpc<{ message: string }>('feed.action', { item, action: 'follow', value });
+  return result.message || (value ? '已关注' : '已取消关注');
+}
+
+export async function actShare(item: FeedItem): Promise<string> {
+  await rpc('feed.share', { item });
+  return '链接已复制';
+}
+
+export async function actCommentAdd(
+  item: FeedItem,
+  text: string,
+  root = '',
+  parent = ''
+): Promise<string> {
+  const result = await rpc<{ message: string }>('feed.comment.add', { item, text, root, parent });
+  flow.stats.comments = (flow.stats.comments || 0) + 1;
+  return result.message || '评论已发送';
+}
+
+/* 播放页包装：状态挂在 flow.player 上 */
+
 export async function toggleLike(): Promise<void> {
-  if (!(await ensureLogin('点赞'))) return;
-  if (ui.busy) return;
+  if (!requireLogin('点赞')) return;
   const item = currentItem.value;
   if (!item) return;
-  ui.busy = 'like';
-  const nextValue = !flow.liked;
-  flow.liked = nextValue;
+  const next = !flow.player.liked;
+  flow.player.liked = next;
   flash('like');
   try {
-    const result = await rpc<{ message: string }>('feed.action', { item, action: 'like', value: nextValue });
-    pushToast(result.message, 'ok');
-    if (nextValue) item.stats.like += 1;
-    else item.stats.like = Math.max(0, item.stats.like - 1);
+    const message = await actLike(item, next);
+    pushToast(message, 'ok');
   } catch (error) {
-    flow.liked = !nextValue;
+    flow.player.liked = !next;
     pushError(error);
-  } finally {
-    ui.busy = '';
   }
 }
 
 export async function toggleFav(): Promise<void> {
-  if (!(await ensureLogin('收藏'))) return;
-  if (ui.busy) return;
+  if (!requireLogin('收藏')) return;
   const item = currentItem.value;
   if (!item) return;
-  if (flow.faved) {
-    pushToast('已收藏过啦', 'info');
+  if (flow.player.faved) {
+    pushToast('已经收藏过了', 'info');
     return;
   }
-  ui.busy = 'fav';
   try {
-    const result = await rpc<{ message: string }>('feed.action', { item, action: 'fav' });
-    flow.faved = true;
-    item.stats.fav = (item.stats.fav || 0) + 1;
-    pushToast(result.message, 'ok');
+    const message = await actFav(item);
+    flow.player.faved = true;
+    pushToast(message, 'ok');
   } catch (error) {
     pushError(error);
-  } finally {
-    ui.busy = '';
   }
 }
 
 export async function giveCoin(): Promise<void> {
-  if (!(await ensureLogin('投币'))) return;
-  if (ui.busy) return;
+  if (!requireLogin('投币')) return;
   const item = currentItem.value;
   if (!item) return;
-  ui.busy = 'coin';
+  if (flow.player.coined) {
+    pushToast('已经投过币了', 'info');
+    return;
+  }
   try {
-    const result = await rpc<{ message: string }>('feed.action', { item, action: 'coin' });
-    flow.coined = true;
-    pushToast(result.message, 'ok');
+    const message = await actCoin(item);
+    flow.player.coined = true;
+    pushToast(message, 'ok');
   } catch (error) {
     pushError(error);
-  } finally {
-    ui.busy = '';
+  }
+}
+
+export async function toggleFollow(): Promise<void> {
+  if (!requireLogin('关注')) return;
+  const item = currentItem.value;
+  if (!item || !item.authorId) return;
+  const next = !flow.player.followed;
+  try {
+    const message = await actFollow(item, next);
+    flow.player.followed = next;
+    pushToast(message, 'ok');
+  } catch (error) {
+    pushError(error);
   }
 }
 
@@ -556,203 +648,140 @@ export async function shareCurrent(): Promise<void> {
   const item = currentItem.value;
   if (!item) return;
   try {
-    await rpc('feed.share', { item });
+    await actShare(item);
     pushToast('链接已复制', 'ok');
   } catch (error) {
     pushError(error);
   }
 }
 
-export async function loadComments(reset = true): Promise<void> {
+/* ── 弹幕 ── */
+
+export async function loadDanmakuFor(item: FeedItem): Promise<{ items: Array<{ t: number; text: string; color: string; mode: number }>; note?: string }> {
+  const result = await rpc<{ items: Array<{ t: number; text: string; color: string; mode: number }>; note?: string }>(
+    'feed.danmaku',
+    { item }
+  );
+  return { items: result.items || [], note: result.note || '' };
+}
+
+export async function loadDanmaku(): Promise<void> {
   const item = currentItem.value;
   if (!item) return;
-  const key = `${item.platform}:${item.id}`;
-  if (reset && commentsState.itemKey === key && commentsState.items.length) return;
-  commentsState.loading = true;
-  commentsState.error = '';
-  if (reset) {
-    commentsState.itemKey = key;
-    commentsState.items = [];
-    commentsState.next = null;
-    commentsState.notes = [];
-  }
   try {
-    const page = await rpc<{
-      items: CommentItem[];
-      next: string | null;
-      total: number;
-      notes: string[];
-    }>('feed.comments', {
-      item,
-      cursor: reset ? null : commentsState.next,
-      sort: commentsState.sort,
-      pageSize: settings.commentPageSize
-    });
-    commentsState.items = reset ? page.items : commentsState.items.concat(page.items);
-    commentsState.next = page.next;
-    commentsState.total = page.total || page.items.length;
-    commentsState.notes = page.notes || [];
+    const result = await loadDanmakuFor(item);
+    flow.player.danmaku = result.items;
+    flow.player.danmakuNote = result.note || '';
   } catch (error) {
-    commentsState.error = normalizeError(error).message;
-  } finally {
-    commentsState.loading = false;
+    flow.player.danmakuNote = normalizeError(error).message;
   }
 }
 
-export async function sendComment(): Promise<void> {
-  const item = currentItem.value;
-  const text = commentsState.draft.trim();
-  if (!item || !text) return;
-  commentsState.sending = true;
-  try {
-    const result = await rpc<{ message: string }>('feed.comment.add', { item, text });
-    pushToast(result.message, 'ok');
-    commentsState.draft = '';
-    commentsState.items.unshift({
-      id: `local-${Date.now()}`,
-      user: flow.statuses.bilibili?.name || '我',
-      avatar: flow.statuses.bilibili?.avatar,
-      content: text,
-      likes: 0,
-      replies: 0,
-      time: Date.now()
-    });
-  } catch (error) {
-    pushError(error);
-  } finally {
-    commentsState.sending = false;
+export function toggleDanmaku(): void {
+  flow.player.danmakuOn = !flow.player.danmakuOn;
+  if (flow.player.danmakuOn) {
+    if (!flow.player.danmaku.length) void loadDanmaku();
+    pushToast('弹幕已开启', 'ok');
+  } else {
+    pushToast('弹幕已关闭', 'info');
   }
 }
 
-export async function runSearch(keyword: string): Promise<void> {
-  const text = keyword.trim();
-  if (!text) return;
-  searchState.keyword = text;
-  searchState.loading = true;
-  searchState.error = '';
-  try {
-    const page = await rpc<{ items: FeedItem[]; next: string | null }>('feed.search', {
-      keyword: text,
-      page: 1
-    });
-    searchState.items = page.items;
-    searchState.next = page.next;
-    if (!searchState.history.includes(text)) {
-      searchState.history = [text, ...searchState.history].slice(0, 6);
-    }
-    ui.sheet = 'search';
-  } catch (error) {
-    searchState.error = normalizeError(error).message;
-    ui.sheet = 'search';
-  } finally {
-    searchState.loading = false;
-  }
+/* ── 悬浮窗（主页面侧开关与状态） ── */
+
+export async function syncOverlayQueue(items?: FeedItem[], index?: number): Promise<void> {
+  const list = items || flow.player.items;
+  const at = index == null ? flow.player.index : index;
+  if (!list.length) return;
+  await rpc('feed.queue.sync', {
+    items: list.slice(0, 40),
+    index: at,
+    platform: 'bilibili',
+    channel: flow.channel
+  }).catch(() => undefined);
 }
 
-export function playSearchItem(item: FeedItem): void {
-  ui.sheet = '';
-  const exists = flow.items.findIndex((row) => row.platform === item.platform && row.id === item.id);
-  if (exists >= 0) {
-    void selectIndex(exists);
-    return;
-  }
-  flow.items.splice(flow.index + 1, 0, item);
-  void selectIndex(flow.index + 1);
-}
-
-export async function resolveAndPlay(url: string): Promise<void> {
-  ui.busy = 'search';
+export async function refreshOverlayStatus(): Promise<void> {
   try {
-    const result = await rpc<{ item: FeedItem }>('feed.resolve', { url });
-    playSearchItem(result.item);
-    pushToast(`已解析：${result.item.title.slice(0, 18)}`, 'ok');
-  } catch (error) {
-    pushError(error);
-  } finally {
-    ui.busy = '';
+    const result = await rpc<{ open: boolean }>('overlay.status');
+    flow.overlayOpen = Boolean(result.open);
+  } catch {
+    /* ignore */
   }
 }
 
 export async function openOverlay(): Promise<void> {
   try {
     await rpc('overlay.open', { width: 216, height: 168 });
-    pushToast('悬浮窗已打开，可拖到任意位置', 'ok');
+    flow.overlayOpen = true;
+    pushToast('悬浮窗已打开，可拖动顶部横条移动', 'ok');
   } catch (error) {
     const err = normalizeError(error);
     pushToast(err.message, 'error', err.hint);
-    ui.sheet = 'info';
   }
 }
 
-export async function loadHistory(): Promise<void> {
-  historyState.loading = true;
+export async function closeOverlay(): Promise<void> {
   try {
-    const data = await rpc<{ state: PersistedState }>('state.load');
-    historyState.items = data.state.history || [];
-    historyState.stats = data.state.stats;
-    historyState.notes = data.state.notes || [];
+    await rpc('overlay.close', {});
+    flow.overlayOpen = false;
+    pushToast('悬浮窗已关闭', 'ok');
+  } catch (error) {
+    pushError(error, '关闭悬浮窗失败');
+  }
+}
+
+export async function toggleOverlay(): Promise<void> {
+  if (flow.overlayOpen) await closeOverlay();
+  else await openOverlay();
+}
+
+/* ── 工具 / 诊断 / 笔记 / 记录 ── */
+
+export async function saveCurrentVideo(item?: FeedItem | null): Promise<void> {
+  const target = item || currentItem.value;
+  if (!target) return;
+  pushToast('开始下载，完成后会提示', 'info');
+  try {
+    const result = await rpc<{ path: string }>('tools.saveVideo', { platform: 'bilibili', id: target.id });
+    pushToast(`已保存到 ${result.path}`, 'ok');
   } catch (error) {
     pushError(error);
-  } finally {
-    historyState.loading = false;
+  }
+}
+
+export async function loadDiag(): Promise<void> {
+  try {
+    const result = await rpc<{ entries: Array<Record<string, unknown>> }>('diag.list');
+    flow.diag.entries = result.entries || [];
+  } catch {
+    flow.diag.entries = [];
   }
 }
 
 export async function clearHistory(): Promise<void> {
+  await rpc('state.history.clear').catch(() => undefined);
+  flow.historyList = [];
+  flow.resume = null;
+  pushToast('观看记录已清空', 'ok');
+}
+
+export async function submitNote(text: string, item?: FeedItem | null, position?: number): Promise<boolean> {
   try {
-    await rpc('state.history.clear');
-    historyState.items = [];
-    pushToast('观看记录已清空', 'ok');
+    const args: Record<string, unknown> = { text };
+    if (item) args.item = item;
+    if (position != null) args.position = position;
+    await rpc('feed.note.add', args);
+    pushToast('笔记已保存', 'ok');
+    await loadUserData();
+    return true;
   } catch (error) {
     pushError(error);
+    return false;
   }
 }
 
 export function setQuality(quality: Settings['quality']): void {
   patchSettings({ quality }, true);
-  void playCurrent(false);
-}
-
-export async function refreshAuth(platform?: Platform, force = true): Promise<void> {
-  try {
-    const result = await rpc<{
-      statuses?: Record<string, AuthStatus | null>;
-      status?: AuthStatus;
-    }>('auth.status', platform ? { platform, force } : { force });
-    if (result.statuses) Object.assign(flow.statuses, result.statuses);
-    if (result.status) flow.statuses[result.status.platform] = result.status;
-    flow.guest = !flow.statuses[flow.platform]?.loggedIn;
-  } catch {
-    /* 状态探测失败不影响播放 */
-  }
-}
-
-export async function submitCookie(platform: Platform, cookie: string): Promise<{ ok: boolean; message: string }> {
-  try {
-    const result = await rpc<{ status: AuthStatus; message: string }>('auth.cookie.set', { platform, cookie });
-    flow.statuses[platform] = result.status;
-    pushToast(result.message, 'ok');
-    return { ok: true, message: result.message };
-  } catch (error) {
-    pushError(error);
-    return { ok: false, message: normalizeError(error).message };
-  }
-}
-
-export async function readCookieFromClipboard(platform: Platform): Promise<{ ok: boolean; message: string }> {
-  try {
-    const result = await rpc<{ status: AuthStatus; message: string }>('auth.cookie.clipboard', { platform });
-    flow.statuses[platform] = result.status;
-    pushToast(result.message, 'ok');
-    return { ok: true, message: result.message };
-  } catch (error) {
-    pushError(error);
-    return { ok: false, message: normalizeError(error).message };
-  }
-}
-
-export async function logout(platform: Platform): Promise<void> {
-  await rpc('auth.logout', { platform }).catch(() => undefined);
-  await refreshAuth(platform);
-  pushToast('已退出登录', 'ok');
+  void startCurrent(flow.player.currentTime);
 }
