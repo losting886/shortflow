@@ -28,18 +28,6 @@ export async function rpc<T = unknown>(handler: string, args: Record<string, unk
   }
 }
 
-/**
- * 打开插件的另一个页面。
- *
- * 宿主的 aicode 桥没有「页面跳转」方法，插件页面之间是独立 WebView，
- * 所以用工作区工具 / uiEntries 的入口不通用；这里通过宿主打开 URL 的方式不可行，
- * 改为用 location 跳到同源的另一个 HTML（宿主对同虚拟域导航放行）。
- */
-export function openPage(file: string): void {
-  const base = location.href.split('?')[0].replace(/[^/]+$/, '');
-  location.href = base + file;
-}
-
 export function toast(text: string): void {
   void bridge.toast(text).catch(() => undefined);
 }
@@ -69,6 +57,23 @@ export function timeAgo(ts: number): string {
   if (diff < 2592000000) return `${Math.floor(diff / 86400000)} 天前`;
   const date = new Date(ts);
   return `${date.getMonth() + 1}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+export function fmtFullDate(ts: number): string {
+  if (!ts) return '';
+  const date = new Date(ts);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+export function fmtDateShort(ts: number): string {
+  if (!ts) return '';
+  const date = new Date(ts);
+  const now = new Date();
+  if (date.getFullYear() === now.getFullYear()) {
+    return `${date.getMonth() + 1}月${date.getDate()}日`;
+  }
+  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日`;
 }
 
 export function platformName(platform: Platform): string {
