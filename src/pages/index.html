@@ -15,7 +15,7 @@
         margin: 0;
         padding: 0;
         height: 100%;
-        background: #0a0b11;
+        background: var(--sf-bg, #0a0b11);
         overflow: hidden;
       }
       #app {
@@ -24,8 +24,9 @@
         right: 0;
         bottom: 0;
         left: 0;
-        /* 即使 base.css 加载失败，也要保证文字可见，而不是黑底黑字 */
-        color: #eef1f8;
+        /* 跟随主题变量；base.css 没加载时退回浅色字，绝不黑底黑字/白底白字 */
+        color: var(--sf-text, #eef1f8);
+        background: var(--sf-bg, #0a0b11);
         font: 14px/1.5 system-ui, -apple-system, 'Noto Sans CJK SC', sans-serif;
       }
       #boot {
@@ -155,7 +156,6 @@
       })();
     </script>
     <script src="/__aicode/vue.global.prod.js"></script>
-    <script src="/__aicode/aicode-ui-vue.js"></script>
     <script src="/__aicode/aicode.js"></script>
   </head>
   <body>
@@ -177,6 +177,7 @@
       <div class="hint" id="boot-hint">正在启动…</div>
       <pre id="boot-error"></pre>
     </div>
+    <script src="/__aicode/aicode-ui-vue.js"></script>
     <script type="module" src="./index.ts"></script>
   </body>
 </html>
