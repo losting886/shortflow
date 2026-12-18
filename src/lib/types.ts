@@ -36,6 +36,12 @@ export interface FeedItem {
   channel?: string;
   /** 需要登录才能拿高清时的提示。 */
   qualityHint?: string;
+  /** 分区名，例如「手机游戏」。 */
+  tname?: string;
+  /** 平台提示语，例如「含AI生成内容」。 */
+  argue?: string;
+  /** 分P 数量。 */
+  videos?: number;
 }
 
 export interface FeedPage {
@@ -60,6 +66,11 @@ export interface PlayInfo {
   backups?: string[];
 }
 
+export interface CommentEmote {
+  text: string;
+  url: string;
+}
+
 export interface CommentItem {
   id: string;
   user: string;
@@ -70,7 +81,28 @@ export interface CommentItem {
   time: number;
   liked?: boolean;
   location?: string;
+  /** UP 主点赞过这条评论（「UP主觉得很赞」）。 */
   isUp?: boolean;
+  /** 评论者是视频 UP 主本人。 */
+  isOwner?: boolean;
+  /** 用户等级，例如 6。 */
+  level?: number;
+  /** 大会员标识。 */
+  vip?: boolean;
+  /** 置顶评论。 */
+  pinned?: boolean;
+  /** 高亮词 → 站内链接（来自 content.jump_url）。 */
+  jumpUrl?: Record<string, string>;
+  /** 表情映射，例如 [doge] → 图片。 */
+  emotes?: Record<string, CommentEmote>;
+  /** 评论附图。 */
+  pictures?: string[];
+  /** 平台给的时间文案，例如「6小时前发布」。 */
+  timeDesc?: string;
+  /** 楼中楼预览（最多 3 条）。 */
+  replyPreview?: CommentItem[];
+  /** 根评论 ID（楼中楼用）。 */
+  rootId?: string;
 }
 
 export interface CommentPage {
@@ -80,11 +112,64 @@ export interface CommentPage {
   notes: string[];
 }
 
+export interface VideoPagePart {
+  cid: number;
+  page: number;
+  part: string;
+  duration: number;
+}
+
+export interface SeasonEpisode {
+  id: string;
+  aid: string;
+  cid: number;
+  title: string;
+  cover: string;
+  duration: number;
+  view: number;
+  publishedAt: number;
+}
+
+export interface SeasonInfo {
+  id: string;
+  title: string;
+  intro?: string;
+  epCount: number;
+  episodes: SeasonEpisode[];
+  currentIndex: number;
+}
+
+export interface UpInfo {
+  mid: string;
+  name: string;
+  avatar?: string;
+  sign?: string;
+  fans: number;
+  archives: number;
+  likes: number;
+  level?: number;
+  following?: boolean;
+}
+
+export interface VideoDetail {
+  item: FeedItem;
+  up: UpInfo | null;
+  tags: string[];
+  related: FeedItem[];
+  season: SeasonInfo | null;
+  pages: VideoPagePart[];
+  argue: string;
+  guest: boolean;
+}
+
 export type ThemeMode = 'auto' | 'dark' | 'light';
 
 export interface Settings {
   /* 外观 */
   theme: ThemeMode;
+  topOpacity: number;
+  aiOpacity: number;
+  feedColumns: number;
   accent: string;
   ambientGlow: boolean;
   coverBlur: boolean;
@@ -134,14 +219,14 @@ export interface Settings {
   aiAutoFocus: boolean;
   aiNotifyDone: boolean;
   aiDockCollapsed: boolean;
+  aiCollapsed: boolean;
   /* 数据 */
   diagEnabled: boolean;
   historyLimit: number;
   commentPageSize: number;
   commentSort: 'hot' | 'new';
   onboarded: boolean;
-  lastPlatform: Platform;
-  channelByPlatform: Record<Platform, string>;
+  lastChannel: string;
 }
 
 export interface HistoryEntry {
