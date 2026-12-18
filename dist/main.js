@@ -330,8 +330,8 @@ var require_ipc = __commonJS({
       }
       const error = (_a = meta === null || meta === void 0 ? void 0 : meta.error) !== null && _a !== void 0 ? _a : result === null || result === void 0 ? void 0 : result.error;
       if (error != null || (meta === null || meta === void 0 ? void 0 : meta.ok) === false || (result === null || result === void 0 ? void 0 : result.ok) === false || statuses.some((status) => status === "failed" || status === "error")) {
-        const detail = isPlainObject(error) ? error : result !== null && result !== void 0 ? result : meta;
-        return new IpcError(typeof (detail === null || detail === void 0 ? void 0 : detail.code) === "string" ? detail.code : "IPC_STREAM_FAILED", typeof (detail === null || detail === void 0 ? void 0 : detail.message) === "string" ? detail.message : typeof error === "string" ? error : "IPC stream failed");
+        const detail2 = isPlainObject(error) ? error : result !== null && result !== void 0 ? result : meta;
+        return new IpcError(typeof (detail2 === null || detail2 === void 0 ? void 0 : detail2.code) === "string" ? detail2.code : "IPC_STREAM_FAILED", typeof (detail2 === null || detail2 === void 0 ? void 0 : detail2.message) === "string" ? detail2.message : typeof error === "string" ? error : "IPC stream failed");
       }
     }
     var UploadBody = class {
@@ -1169,7 +1169,7 @@ var require_dist = __commonJS({
     exports2.sessions = exports2.workspaces = exports2.permissions = exports2.isBinaryResult = exports2.isAsyncIterable = exports2.encodeFrame = exports2.binaryResult = exports2.PluginIpcServer = exports2.MAX_PAYLOAD_BYTES = exports2.MAX_META_BYTES = exports2.IpcError = exports2.IPC_VERSION = exports2.IPC_MAGIC = exports2.IPC_HEADER_BYTES = exports2.FrameType = exports2.FrameDecoder = exports2.DEFAULT_CHUNK_BYTES = exports2.CoalescedEventSender = void 0;
     exports2.toolDelegate = toolDelegate;
     exports2.hostCall = hostCall8;
-    exports2.emit = emit2;
+    exports2.emit = emit;
     exports2.emitWorkflowEvent = emitWorkflowEvent;
     exports2.createEventCoalescer = createEventCoalescer;
     exports2.log = log;
@@ -1381,7 +1381,7 @@ var require_dist = __commonJS({
         send({ jsonrpc: "2.0", id, method, params: params !== null && params !== void 0 ? params : {} });
       });
     }
-    function emit2(name, payload = null, rawPayload) {
+    function emit(name, payload = null, rawPayload) {
       if (ipcServer && ipcServer.isReady) {
         ipcServer.sendEvent(name, payload, rawPayload);
         return;
@@ -1389,14 +1389,14 @@ var require_dist = __commonJS({
       send({ jsonrpc: "2.0", method: "plugin.event", params: { name, payload } });
     }
     function emitWorkflowEvent(turnId, event) {
-      emit2("workflow.event", { turnId, ...event });
+      emit("workflow.event", { turnId, ...event });
     }
     function createEventCoalescer(options) {
       var _a;
       return new ipc_js_1.CoalescedEventSender({
         windowMs: options === null || options === void 0 ? void 0 : options.windowMs,
         merge: options === null || options === void 0 ? void 0 : options.merge,
-        send: (_a = options === null || options === void 0 ? void 0 : options.send) !== null && _a !== void 0 ? _a : ((name, payload, rawPayload) => emit2(name, payload, rawPayload))
+        send: (_a = options === null || options === void 0 ? void 0 : options.send) !== null && _a !== void 0 ? _a : ((name, payload, rawPayload) => emit(name, payload, rawPayload))
       });
     }
     function log(message) {
@@ -1564,13 +1564,6 @@ function safeJson(text) {
     return null;
   }
 }
-function pick(source, pattern) {
-  const match = pattern.exec(source);
-  return (match == null ? void 0 : match[1]) ? match[1] : "";
-}
-function decodeHtmlEntities(text) {
-  return text.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&#39;/g, "'");
-}
 function parseCookie(raw) {
   const out = {};
   for (const part of raw.split(";")) {
@@ -1625,9 +1618,6 @@ function headerValue(headers, name) {
     if (key.toLowerCase() === target) return str(value);
   }
   return "";
-}
-function headerOf(headers, name) {
-  return headerValue(headers, name);
 }
 function setCookies(headers) {
   const raw = headerValue(headers, "set-cookie");
@@ -1714,23 +1704,6 @@ async function requestJson(url, options = {}) {
   }
   return { data, status: result.status, headers: result.headers };
 }
-async function follow(url, options = {}, maxHops = 5) {
-  let current = url;
-  let last = null;
-  for (let hop = 0; hop < maxHops; hop += 1) {
-    const result = await request(current, { ...options, retry: 0 });
-    last = result;
-    if (result.status >= 300 && result.status < 400) {
-      const location = headerOf(result.headers, "location");
-      if (!location) break;
-      current = new URL(location, current).toString();
-      continue;
-    }
-    break;
-  }
-  if (!last) throw new FlowError("NETWORK", "\u65E0\u6CD5\u89E3\u6790\u94FE\u63A5");
-  return { url: current, body: last.body, headers: last.headers };
-}
 var import_plugin_sdk, UA_DESKTOP, UA_ANDROID, UA_IPHONE, PROFILES, FlowError, diagLog, DIAG_LIMIT;
 var init_http = __esm({
   "src/lib/http.ts"() {
@@ -1766,7 +1739,10 @@ var init_defaults = __esm({
     "use strict";
     DEFAULT_SETTINGS = {
       theme: "auto",
-      accent: "flow",
+      topOpacity: 0.72,
+      aiOpacity: 0.8,
+      feedColumns: 2,
+      accent: "bili",
       ambientGlow: true,
       coverBlur: true,
       radiusScale: 1,
@@ -1795,7 +1771,7 @@ var init_defaults = __esm({
       showIndex: true,
       captionLines: 3,
       captionSize: 14,
-      autoHideChrome: true,
+      autoHideChrome: false,
       chromeDelay: 4,
       railStyle: "pill",
       aiHud: true,
@@ -1811,13 +1787,13 @@ var init_defaults = __esm({
       aiAutoFocus: true,
       aiNotifyDone: false,
       aiDockCollapsed: false,
+      aiCollapsed: true,
       diagEnabled: true,
       historyLimit: 200,
       commentPageSize: 20,
       commentSort: "hot",
       onboarded: false,
-      lastPlatform: "bilibili",
-      channelByPlatform: { bilibili: "popular", douyin: "hot", kuaishou: "hot" }
+      lastChannel: "popular"
     };
   }
 });
@@ -1828,7 +1804,7 @@ function emptyStats() {
 }
 function defaultState() {
   return {
-    version: 1,
+    version: 2,
     settings: { ...DEFAULT_SETTINGS },
     resume: null,
     history: [],
@@ -1855,6 +1831,9 @@ function mergeSettings(input) {
     }
   }
   out.aiPanelHeight = clamp(out.aiPanelHeight, 0.18, 0.72);
+  out.topOpacity = clamp(out.topOpacity, 0.35, 1);
+  out.aiOpacity = clamp(out.aiOpacity, 0.3, 1);
+  out.feedColumns = out.feedColumns === 1 ? 1 : 2;
   out.aiPanelOpacity = clamp(out.aiPanelOpacity, 0.3, 1);
   out.aiPollMs = clamp(out.aiPollMs, 1200, 8e3);
   out.chromeDelay = clamp(out.chromeDelay, 2, 15);
@@ -1866,15 +1845,14 @@ function mergeSettings(input) {
   out.fontScale = clamp(out.fontScale, 0.85, 1.25);
   out.radiusScale = clamp(out.radiusScale, 0.6, 1.4);
   out.playbackRate = clamp(out.playbackRate, 0.5, 2);
-  if (!out.channelByPlatform || typeof out.channelByPlatform !== "object") {
-    out.channelByPlatform = { ...DEFAULT_SETTINGS.channelByPlatform };
-  }
   if (out.theme !== "dark" && out.theme !== "light" && out.theme !== "auto") out.theme = "auto";
+  const accentMap = { flow: "bili", dy: "cyan", ks: "orange" };
+  if (accentMap[out.accent]) out.accent = accentMap[out.accent];
+  if (!["bili", "blue", "cyan", "orange"].includes(out.accent)) out.accent = "bili";
   if (out.aiPosition !== "bottom") out.aiPosition = "top";
   return out;
 }
 async function loadState(force = false) {
-  var _a, _b, _c;
   if (loaded && !force) return state;
   try {
     const result = await (0, import_plugin_sdk2.hostCall)("host.fs.read", { path: STATE_PATH });
@@ -1884,13 +1862,7 @@ async function loadState(force = false) {
         ...defaultState(),
         ...parsed,
         settings: mergeSettings(parsed.settings),
-        // 浅合并会让缺失的平台键变成 undefined（旧存档/写入中断），
-        // 页面直接读 stats.bilibili.watched 就会抛 TypeError，这里逐个兜底。
-        stats: {
-          bilibili: { ...emptyStats(), ...((_a = parsed.stats) == null ? void 0 : _a.bilibili) || {} },
-          douyin: { ...emptyStats(), ...((_b = parsed.stats) == null ? void 0 : _b.douyin) || {} },
-          kuaishou: { ...emptyStats(), ...((_c = parsed.stats) == null ? void 0 : _c.kuaishou) || {} }
-        },
+        stats: { ...defaultState().stats, ...parsed.stats || {} },
         history: Array.isArray(parsed.history) ? parsed.history : [],
         notes: Array.isArray(parsed.notes) ? parsed.notes : []
       };
@@ -2023,18 +1995,24 @@ __export(bilibili_exports, {
   comments: () => comments,
   cookieOf: () => cookieOf,
   danmaku: () => danmaku,
+  detail: () => detail,
   detailByAid: () => detailByAid,
   detailByBvid: () => detailByBvid,
   fav: () => fav,
+  follow: () => follow,
+  hotwords: () => hotwords,
   like: () => like,
+  likeComment: () => likeComment,
   listFeed: () => listFeed,
   nav: () => nav,
   play: () => play,
   probe: () => probe,
   qrPoll: () => qrPoll,
   qrStart: () => qrStart,
+  replies: () => replies,
   search: () => search,
-  sendComment: () => sendComment
+  sendComment: () => sendComment,
+  sendDanmaku: () => sendDanmaku
 });
 async function ensureBuvid(cookie) {
   if (/\bbuvid3=/.test(cookie)) return cookie;
@@ -2055,7 +2033,7 @@ function playable(video) {
   return !((_a = video.rights) == null ? void 0 : _a.pay);
 }
 function toItem(video, channel) {
-  var _a, _b, _c;
+  var _a, _b, _c, _d;
   const bvid = str(video.bvid);
   const pic = str(video.pic).replace(/^http:/, "https:");
   const stat = video.stat || {};
@@ -2083,11 +2061,14 @@ function toItem(video, channel) {
     tags: [str(video.tname)].filter(Boolean),
     pageUrl: bvid ? `https://www.bilibili.com/video/${bvid}` : "https://www.bilibili.com",
     shape: shapeOf(video.dimension),
-    channel
+    channel,
+    tname: str(video.tname) || void 0,
+    argue: str((_d = video.argue_info) == null ? void 0 : _d.argue_msg) || void 0,
+    videos: num(video.videos) || void 0
   };
 }
 async function listFeed(channel, cursor, cookie) {
-  var _a, _b, _c, _d;
+  var _a, _b, _c, _d, _e, _f, _g, _h;
   cookie = await ensureBuvid(cookie);
   const headers = {
     Accept: "application/json",
@@ -2111,17 +2092,36 @@ async function listFeed(channel, cursor, cookie) {
   }
   if (channel === "weekly") {
     let list2 = [];
+    const numbers = [];
     try {
-      const { data: data2 } = await requestJson(
-        `${API}/x/web-interface/popular/series/one?number=1`,
-        { platform: "bilibili", cookie, headers }
-      );
-      list2 = ((_b = data2.data) == null ? void 0 : _b.list) || [];
+      const { data: listData } = await requestJson(`${API}/x/web-interface/popular/series/list`, { platform: "bilibili", cookie, headers });
+      const latest = num((_d = (_c = (_b = listData.data) == null ? void 0 : _b.list) == null ? void 0 : _c[0]) == null ? void 0 : _d.number);
+      if (latest) numbers.push(latest);
     } catch {
-      list2 = [];
+    }
+    if (!numbers.includes(1)) numbers.push(1);
+    for (const number of numbers) {
+      try {
+        const { data: weekData } = await requestJson(
+          `${API}/x/web-interface/popular/series/one?number=${number}`,
+          { platform: "bilibili", cookie, headers }
+        );
+        list2 = ((_e = weekData.data) == null ? void 0 : _e.list) || [];
+        if (list2.length) break;
+      } catch {
+      }
     }
     if (!list2.length) {
-      throw new FlowError("BILI_WEEKLY", "\u300C\u6BCF\u5468\u5FC5\u770B\u300D\u9700\u8981\u767B\u5F55\u540E\u624D\u80FD\u53D6\u5230", "\u6362\u300C\u70ED\u95E8\u300D\u6216\u300C\u6392\u884C\u699C\u300D\u5373\u53EF\uFF0C\u6216\u5148\u626B\u7801\u767B\u5F55\u3002");
+      const { data: fallback } = await requestJson(`${API}/x/web-interface/popular?ps=20&pn=1`, { platform: "bilibili", cookie, headers });
+      if (fallback.code !== 0) throw new FlowError("BILI_API", fallback.message || "\u70ED\u95E8\u63A5\u53E3\u8FD4\u56DE\u5F02\u5E38", "\u7A0D\u540E\u91CD\u8BD5\uFF0C\u6216\u5207\u6362\u9891\u9053\u3002");
+      return {
+        platform: "bilibili",
+        channel,
+        items: (((_f = fallback.data) == null ? void 0 : _f.list) || []).filter(playable).map((video) => toItem(video, channel)),
+        next: null,
+        notes: ["\u300C\u6BCF\u5468\u5FC5\u770B\u300D\u63A5\u53E3\u6682\u65F6\u53D7\u9650\uFF08\u53EF\u80FD\u88AB\u98CE\u63A7\uFF09\uFF0C\u5148\u4E3A\u4F60\u5C55\u793A\u70ED\u95E8\u5185\u5BB9\u3002"],
+        fetchedAt: Date.now()
+      };
     }
     return {
       platform: "bilibili",
@@ -2137,12 +2137,12 @@ async function listFeed(channel, cursor, cookie) {
   if (data.code !== 0) {
     throw new FlowError("BILI_API", data.message || "\u70ED\u95E8\u63A5\u53E3\u8FD4\u56DE\u5F02\u5E38", "\u7A0D\u540E\u91CD\u8BD5\uFF0C\u6216\u5207\u6362\u9891\u9053\u3002");
   }
-  const list = ((_c = data.data) == null ? void 0 : _c.list) || [];
+  const list = ((_g = data.data) == null ? void 0 : _g.list) || [];
   return {
     platform: "bilibili",
     channel,
     items: list.filter(playable).map((video) => toItem(video, channel)),
-    next: ((_d = data.data) == null ? void 0 : _d.no_more) ? null : String(pn + 1),
+    next: ((_h = data.data) == null ? void 0 : _h.no_more) ? null : String(pn + 1),
     notes: [],
     fetchedAt: Date.now()
   };
@@ -2180,15 +2180,7 @@ async function play(item, cookie, tier) {
   }
   const quality = num((_b = data.data) == null ? void 0 : _b.quality);
   const label = quality >= 64 ? "\u9AD8\u6E05 720P" : quality >= 32 ? "\u6E05\u6670 480P" : "\u6D41\u7545 360P";
-  const ordered = durl.slice().sort((a, b) => a.order - b.order).map((part) => part.url);
-  const urls = [];
-  for (const raw of ordered) {
-    urls.push(raw);
-    for (const host of FALLBACK_HOSTS) {
-      const alt = swapHost(raw, host);
-      if (alt && !urls.includes(alt)) urls.push(alt);
-    }
-  }
+  const urls = durl.slice().sort((a, b) => a.order - b.order).map((part) => part.url);
   return {
     url: urls[0],
     backups: urls.slice(1),
@@ -2198,54 +2190,204 @@ async function play(item, cookie, tier) {
     guest
   };
 }
-function swapHost(url, host) {
+function keyFromUrl(value) {
+  const file = str(value).split("/").pop() || "";
+  return file.split(".")[0] || "";
+}
+async function getWbiKeys(cookie) {
+  var _a, _b, _c, _d;
+  if (wbiKeysCache && Date.now() - wbiKeysCache.at < 4 * 60 * 60 * 1e3) return wbiKeysCache;
   try {
-    const parsed = new URL(url);
-    if (parsed.hostname === host) return "";
-    parsed.hostname = host;
-    return parsed.toString();
+    const { data } = await requestJson(`${API}/x/web-interface/nav`, { platform: "bilibili", cookie });
+    const img = keyFromUrl((_b = (_a = data.data) == null ? void 0 : _a.wbi_img) == null ? void 0 : _b.img_url);
+    const sub = keyFromUrl((_d = (_c = data.data) == null ? void 0 : _c.wbi_img) == null ? void 0 : _d.sub_url);
+    if (img && sub) {
+      wbiKeysCache = { at: Date.now(), img, sub };
+      return wbiKeysCache;
+    }
   } catch {
-    return "";
   }
+  return { img: "", sub: "" };
+}
+function signWbi(params, img, sub) {
+  const raw = img + sub;
+  const mixin = MIXIN_TAB.map((index) => raw[index] || "").join("").slice(0, 32);
+  const withTs = {};
+  for (const [key, value] of Object.entries(params)) withTs[key] = String(value);
+  withTs.wts = String(Math.floor(Date.now() / 1e3));
+  const query = Object.keys(withTs).sort().map((key) => {
+    const cleaned = withTs[key].replace(/[!'()*]/g, "");
+    return `${encodeURIComponent(key)}=${encodeURIComponent(cleaned)}`;
+  }).join("&");
+  const rid = (0, import_crypto.createHash)("md5").update(query + mixin).digest("hex");
+  return `${query}&w_rid=${rid}`;
+}
+function loggedCookie(cookie) {
+  return /(?:^|;\s*)SESSDATA=/.test(cookie);
+}
+function httpsUrl(value) {
+  const text = str(value);
+  if (!text) return "";
+  if (text.startsWith("//")) return `https:${text}`;
+  return text.replace(/^http:/, "https:");
+}
+function parseReply(raw, ownerMid, rootId) {
+  var _a, _b, _c, _d;
+  const member = raw.member || {};
+  const content = raw.content || {};
+  const control = raw.reply_control || {};
+  const jump = {};
+  for (const [key, value] of Object.entries(content.jump_url || {})) {
+    if (key && value) jump[key] = httpsUrl(value);
+  }
+  const emotes = {};
+  for (const [key, value] of Object.entries(content.emote || {})) {
+    const url = httpsUrl(value == null ? void 0 : value.url);
+    if (key && url) emotes[key] = { text: str(value == null ? void 0 : value.text) || key, url };
+  }
+  const pictures = (content.pictures || []).map((pic) => httpsUrl(pic == null ? void 0 : pic.img_src)).filter(Boolean).slice(0, 4);
+  const location = str(control.location).replace(/^IP属地[:：]\s*/, "");
+  const preview = (raw.replies || []).slice(0, 3).map((row) => parseReply(row, ownerMid, String(raw.rpid || "")));
+  const level = num((_a = member.level_info) == null ? void 0 : _a.current_level);
+  const vip = num((_b = member.vip) == null ? void 0 : _b.vipStatus) === 1 || num((_c = member.vip) == null ? void 0 : _c.vipType) > 0;
+  const item = {
+    id: String(raw.rpid || ""),
+    user: str(member.uname) || "\u533F\u540D\u7528\u6237",
+    avatar: httpsUrl(member.avatar),
+    content: str(content.message),
+    likes: num(raw.like),
+    replies: num(raw.rcount),
+    time: num(raw.ctime) * 1e3,
+    location,
+    isUp: Boolean((_d = raw.up_action) == null ? void 0 : _d.like),
+    isOwner: Boolean(ownerMid && String(raw.mid || "") === String(ownerMid)),
+    level: level || void 0,
+    vip,
+    timeDesc: str(control.time_desc),
+    pinned: Boolean(control.is_top),
+    jumpUrl: Object.keys(jump).length ? jump : void 0,
+    emotes: Object.keys(emotes).length ? emotes : void 0,
+    pictures: pictures.length ? pictures : void 0,
+    replyPreview: preview.length ? preview : void 0,
+    rootId
+  };
+  return item;
+}
+async function ensureOid(item, cookie) {
+  if (item.oid) return item.oid;
+  if (!/^BV/i.test(item.id)) return item.oid || "";
+  const detailed = await fetchView(`bvid=${encodeURIComponent(item.id)}`, cookie);
+  item.oid = detailed.oid || item.oid;
+  item.cid = item.cid || detailed.cid;
+  item.authorId = item.authorId || detailed.authorId;
+  return item.oid || "";
+}
+function collectReplies(data, ownerMid, pageSize) {
+  var _a, _b, _c, _d;
+  const seen = /* @__PURE__ */ new Map();
+  const add = (raw, pinned = false) => {
+    const parsed = parseReply(raw, ownerMid);
+    if (!parsed.id) return;
+    const exists = seen.get(parsed.id);
+    if (exists) {
+      if (pinned) exists.pinned = true;
+      return;
+    }
+    parsed.pinned = pinned || parsed.pinned;
+    seen.set(parsed.id, parsed);
+  };
+  for (const row of data.top_replies || []) add(row, true);
+  if ((_a = data.upper) == null ? void 0 : _a.top) add(data.upper.top, true);
+  if (data.top) add(data.top, true);
+  for (const row of data.replies || []) add(row, false);
+  const items = Array.from(seen.values());
+  const cursor = data.cursor;
+  const total = num(cursor == null ? void 0 : cursor.all_count) || num((_b = data.page) == null ? void 0 : _b.count) || num((_c = data.page) == null ? void 0 : _c.acount) || items.length;
+  let next = null;
+  if (cursor) {
+    if (!cursor.is_end) {
+      next = str((_d = cursor.pagination_reply) == null ? void 0 : _d.next_offset) || (cursor.next ? String(cursor.next) : "") || null;
+    }
+  } else if (data.page) {
+    const numPage = num(data.page.num) || 1;
+    next = items.length >= pageSize ? String(numPage + 1) : null;
+  }
+  return { items, total, next };
 }
 async function comments(item, cursor, sort, pageSize, cookie) {
-  var _a, _b, _c, _d, _e;
   cookie = await ensureBuvid(cookie);
-  const oid = item.oid || "";
+  const oid = await ensureOid(item, cookie);
   if (!oid) throw new FlowError("BILI_NO_OID", "\u7F3A\u5C11\u8BC4\u8BBA\u533A ID");
-  const pn = cursor ? Math.max(1, parseInt(cursor, 10) || 1) : 1;
+  const offset = cursor || "";
+  const keys = await getWbiKeys(cookie);
+  let raw = null;
+  let errorMessage = "";
+  if (keys.img && keys.sub) {
+    try {
+      const query = signWbi(
+        {
+          oid,
+          type: 1,
+          mode: sort === "new" ? 2 : 3,
+          pagination_str: JSON.stringify({ offset }),
+          plat: 1,
+          seek_rpid: "",
+          web_location: 1315875
+        },
+        keys.img,
+        keys.sub
+      );
+      const { data } = await requestJson(
+        `${API}/x/v2/reply/wbi/main?${query}`,
+        { platform: "bilibili", cookie, headers: { Referer: item.pageUrl } }
+      );
+      if (data.code === 0 && data.data) raw = data.data;
+      else errorMessage = data.message || "";
+    } catch {
+    }
+  }
+  if (!raw) {
+    const pn = Math.max(1, parseInt(cursor || "1", 10) || 1);
+    const { data } = await requestJson(
+      `${API}/x/v2/reply?type=1&oid=${oid}&sort=${sort === "hot" ? 2 : 0}&ps=${pageSize}&pn=${pn}&nohot=0`,
+      { platform: "bilibili", cookie, headers: { Referer: item.pageUrl } }
+    );
+    if (data.code === -404) return { items: [], next: null, total: 0, notes: ["\u8FD9\u4E2A\u89C6\u9891\u8FD8\u6CA1\u6709\u8BC4\u8BBA"] };
+    if (data.code !== 0 || !data.data) {
+      throw new FlowError("BILI_COMMENT", data.message || errorMessage || "\u8BC4\u8BBA\u63A5\u53E3\u5F02\u5E38", "\u53EF\u80FD\u88AB\u98CE\u63A7\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002");
+    }
+    raw = data.data;
+  }
+  const collected = collectReplies(raw, item.authorId, pageSize);
+  const notes = [];
+  if (!loggedCookie(cookie) && collected.total > collected.items.length) {
+    notes.push("\u672A\u767B\u5F55\u65F6 B \u7AD9\u53EA\u8FD4\u56DE\u90E8\u5206\u7CBE\u9009\u8BC4\u8BBA\uFF0C\u767B\u5F55\u540E\u53EF\u52A0\u8F7D\u5168\u90E8\u8BC4\u8BBA\u3002");
+  }
+  return { items: collected.items, next: collected.next, total: collected.total, notes };
+}
+async function replies(item, rootId, cursor, cookie) {
+  var _a;
+  cookie = await ensureBuvid(cookie);
+  const oid = await ensureOid(item, cookie);
+  if (!oid) throw new FlowError("BILI_NO_OID", "\u7F3A\u5C11\u8BC4\u8BBA\u533A ID");
+  const pn = Math.max(1, parseInt(cursor || "1", 10) || 1);
   const { data } = await requestJson(
-    `${API}/x/v2/reply?type=1&oid=${oid}&sort=${sort === "hot" ? 2 : 0}&ps=${pageSize}&pn=${pn}&nohot=0`,
+    `${API}/x/v2/reply/reply?type=1&oid=${oid}&root=${encodeURIComponent(rootId)}&ps=20&pn=${pn}&nohot=0`,
     { platform: "bilibili", cookie, headers: { Referer: item.pageUrl } }
   );
-  if (data.code !== 0) {
-    if (data.code === -404) {
-      return { items: [], next: null, total: 0, notes: ["\u8FD9\u4E2A\u89C6\u9891\u8FD8\u6CA1\u6709\u8BC4\u8BBA"] };
-    }
-    throw new FlowError("BILI_COMMENT", data.message || "\u8BC4\u8BBA\u63A5\u53E3\u5F02\u5E38", "\u53EF\u80FD\u88AB\u98CE\u63A7\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002");
+  if (data.code === -404) return { items: [], next: null, total: 0, notes: [] };
+  if (data.code !== 0 || !data.data) {
+    throw new FlowError("BILI_REPLY", data.message || "\u56DE\u590D\u63A5\u53E3\u5F02\u5E38", "\u53EF\u80FD\u88AB\u98CE\u63A7\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002");
   }
-  const replies = ((_a = data.data) == null ? void 0 : _a.replies) || [];
-  const items = replies.map((reply) => {
-    var _a2, _b2, _c2, _d2, _e2;
-    return {
-      id: String(reply.rpid),
-      user: str((_a2 = reply.member) == null ? void 0 : _a2.uname) || "\u533F\u540D\u7528\u6237",
-      avatar: str((_b2 = reply.member) == null ? void 0 : _b2.avatar).replace(/^http:/, "https:"),
-      content: str((_c2 = reply.content) == null ? void 0 : _c2.message),
-      likes: num(reply.like),
-      replies: num(reply.rcount),
-      time: num(reply.ctime) * 1e3,
-      location: str((_d2 = reply.reply_control) == null ? void 0 : _d2.location),
-      isUp: Boolean((_e2 = reply.up_action) == null ? void 0 : _e2.like)
-    };
-  });
-  const total = num((_c = (_b = data.data) == null ? void 0 : _b.page) == null ? void 0 : _c.count) || num((_e = (_d = data.data) == null ? void 0 : _d.page) == null ? void 0 : _e.acount);
-  return {
-    items,
-    next: items.length >= pageSize ? String(pn + 1) : null,
-    total,
-    notes: []
-  };
+  const rows = data.data.replies || [];
+  const items = rows.map((row) => parseReply(row, item.authorId, rootId));
+  const total = num((_a = data.data.page) == null ? void 0 : _a.count) || items.length;
+  const next = rows.length >= 20 ? String(pn + 1) : null;
+  const notes = [];
+  if (!loggedCookie(cookie) && total > items.length) {
+    notes.push("\u672A\u767B\u5F55\u65F6\u53EA\u80FD\u52A0\u8F7D\u90E8\u5206\u56DE\u590D\uFF0C\u767B\u5F55\u540E\u53EF\u67E5\u770B\u5168\u90E8\u3002");
+  }
+  return { items, next, total, notes };
 }
 async function fetchView(query, cookie) {
   var _a, _b;
@@ -2266,6 +2408,119 @@ async function detailByBvid(bvid, cookie) {
 }
 async function detailByAid(aid, cookie) {
   return fetchView(`aid=${encodeURIComponent(aid)}`, cookie);
+}
+async function detail(item, cookie, force = false) {
+  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+  const cacheKey = item.id;
+  const hit = detailCache.get(cacheKey);
+  if (!force && hit && Date.now() - hit.at < 3 * 60 * 1e3) return JSON.parse(JSON.stringify(hit.value));
+  cookie = await ensureBuvid(cookie);
+  const query = /^BV/i.test(item.id) ? `bvid=${encodeURIComponent(item.id)}` : `aid=${encodeURIComponent(item.oid || item.id)}`;
+  const { data } = await requestJson(
+    `${API}/x/web-interface/view/detail?${query}`,
+    { platform: "bilibili", cookie, headers: { Referer: "https://www.bilibili.com/" } }
+  );
+  let payload = data.data || null;
+  if (data.code !== 0 || !payload || !payload.View) {
+    const viewRes = await requestJson(
+      `${API}/x/web-interface/view?${query}`,
+      { platform: "bilibili", cookie }
+    );
+    if (viewRes.data.code !== 0 || !viewRes.data.data) {
+      throw new FlowError(
+        "BILI_DETAIL",
+        viewRes.data.message || data.message || "\u53D6\u89C6\u9891\u8BE6\u60C5\u5931\u8D25",
+        "\u89C6\u9891\u53EF\u80FD\u5DF2\u5220\u9664\u6216\u7F51\u7EDC\u5F02\u5E38\uFF0C\u7A0D\u540E\u518D\u8BD5\u3002"
+      );
+    }
+    payload = { View: viewRes.data.data };
+  }
+  const view = payload.View;
+  const cid = num(view.cid) || num((_b = (_a = view.pages) == null ? void 0 : _a[0]) == null ? void 0 : _b.cid) || item.cid || 0;
+  const enriched = {
+    ...toItem({ ...view, cid, argue_info: view.argue_info }, "detail"),
+    desc: str(view.desc),
+    cover: httpsUrl(view.pic) || item.cover,
+    oid: String(view.aid || item.oid || ""),
+    cid,
+    authorId: String(((_c = view.owner) == null ? void 0 : _c.mid) || item.authorId || ""),
+    avatar: httpsUrl((_d = view.owner) == null ? void 0 : _d.face) || item.avatar,
+    tags: [str(view.tname)].filter(Boolean),
+    tname: str(view.tname) || item.tname,
+    argue: str((_e = view.argue_info) == null ? void 0 : _e.argue_msg) || void 0,
+    videos: num(view.videos) || 1
+  };
+  const rawCard = payload.Card || {};
+  const cardInfo = rawCard.card || {};
+  const upName = str(cardInfo.name) || str((_f = view.owner) == null ? void 0 : _f.name) || item.author || "";
+  const up = upName ? {
+    mid: String(cardInfo.mid || ((_g = view.owner) == null ? void 0 : _g.mid) || item.authorId || ""),
+    name: upName,
+    avatar: httpsUrl(cardInfo.face) || httpsUrl((_h = view.owner) == null ? void 0 : _h.face) || item.avatar,
+    sign: str(cardInfo.sign),
+    fans: num((_i = rawCard.follower) != null ? _i : cardInfo.fans),
+    archives: num(rawCard.archive_count),
+    likes: num(rawCard.like_num),
+    level: num((_j = cardInfo.level_info) == null ? void 0 : _j.current_level) || void 0,
+    following: Boolean(rawCard.following)
+  } : null;
+  const tagList = [];
+  for (const row of payload.Tags || []) {
+    const name = str(row.tag_name);
+    if (name && !tagList.includes(name)) tagList.push(name);
+  }
+  const related = (payload.Related || []).filter((row) => playable(row) && str(row.bvid) && str(row.bvid) !== enriched.id).map((row) => toItem(row, "related")).slice(0, 24);
+  let season = null;
+  const ugc = view.ugc_season;
+  if (ugc && Array.isArray(ugc.sections)) {
+    const episodes = [];
+    for (const section of ugc.sections) {
+      for (const ep of section.episodes || []) {
+        const arc = ep.arc || {};
+        const bvid = str(ep.bvid);
+        if (!bvid) continue;
+        episodes.push({
+          id: bvid,
+          aid: String(ep.aid || arc.aid || ""),
+          cid: num(ep.cid) || num(arc.cid),
+          title: str(ep.title) || str(arc.title) || "\u672A\u547D\u540D",
+          cover: httpsUrl(arc.pic),
+          duration: num(arc.duration),
+          view: num((_k = arc.stat) == null ? void 0 : _k.view),
+          publishedAt: num(arc.pubdate) * 1e3
+        });
+      }
+    }
+    if (episodes.length) {
+      const currentIndex = episodes.findIndex((row) => row.id === enriched.id);
+      season = {
+        id: String(ugc.id || ""),
+        title: str(ugc.title) || "\u5408\u96C6",
+        intro: str(ugc.intro),
+        epCount: num(ugc.ep_count) || episodes.length,
+        episodes,
+        currentIndex
+      };
+    }
+  }
+  const pages = (view.pages || []).map((part, index) => ({
+    cid: num(part.cid),
+    page: num(part.page) || index + 1,
+    part: str(part.part) || `P${index + 1}`,
+    duration: num(part.duration)
+  }));
+  const value = {
+    item: enriched,
+    up,
+    tags: tagList.length ? tagList : [str(view.tname)].filter(Boolean),
+    related,
+    season,
+    pages,
+    argue: str((_l = view.argue_info) == null ? void 0 : _l.argue_msg),
+    guest: !loggedCookie(cookie)
+  };
+  detailCache.set(cacheKey, { at: Date.now(), value });
+  return value;
 }
 async function nav(cookie) {
   if (!cookie) {
@@ -2342,13 +2597,37 @@ async function fav(item, cookie) {
     item
   );
 }
-async function sendComment(item, text, cookie) {
+async function sendComment(item, text, cookie, root = "", parent = "") {
+  const body = {
+    oid: item.oid || "",
+    type: 1,
+    message: text,
+    plat: 1,
+    csrf: csrfOf(cookie)
+  };
+  if (root) {
+    body.root = root;
+    body.parent = parent || root;
+  }
+  await postAction("/x/v2/reply/add", body, cookie, item);
+}
+async function likeComment(item, rpid, value, cookie) {
   await postAction(
-    "/x/v2/reply/add",
-    { oid: item.oid || "", type: 1, message: text, plat: 1, csrf: csrfOf(cookie) },
+    "/x/v2/reply/action",
+    { oid: item.oid || "", rpid, action: value ? 1 : 0, csrf: csrfOf(cookie) },
     cookie,
     item
   );
+}
+async function hotwords(cookie) {
+  var _a, _b;
+  try {
+    const { data } = await requestJson(`${API}/x/web-interface/search/square?limit=12`, { platform: "bilibili", cookie: await ensureBuvid(cookie) });
+    const list = ((_b = (_a = data.data) == null ? void 0 : _a.trending) == null ? void 0 : _b.list) || [];
+    return list.map((row) => str(row.show_name) || str(row.keyword)).filter(Boolean).slice(0, 12);
+  } catch {
+    return [];
+  }
 }
 async function qrStart() {
   var _a;
@@ -2462,6 +2741,7 @@ async function search(keyword, page, cookie) {
   }
   const list = ((_a = data.data) == null ? void 0 : _a.result) || [];
   const items = list.map((row) => {
+    var _a2, _b;
     const durationText = str(row.duration);
     const parts = durationText.split(":").map((piece) => Number(piece) || 0);
     const seconds = parts.length === 2 ? parts[0] * 60 + parts[1] : parts.length === 3 ? parts[0] * 3600 + parts[1] * 60 + parts[2] : 0;
@@ -2473,20 +2753,22 @@ async function search(keyword, page, cookie) {
       title: str(row.title).replace(/<[^>]+>/g, ""),
       desc: str(row.description),
       author: str(row.author),
+      authorId: String(row.mid || ""),
       cover,
       duration: seconds,
       publishedAt: num(row.pubdate) * 1e3,
       stats: {
         view: num(row.play),
-        like: 0,
-        comment: num(row.danmaku),
+        like: num(row.like),
+        comment: num((_b = (_a2 = row.review) != null ? _a2 : row.video_review) != null ? _b : row.danmaku),
         share: 0,
         fav: num(row.favorites)
       },
-      tags: str(row.tag) ? str(row.tag).split(",").slice(0, 3) : [],
+      tags: str(row.tag) ? str(row.tag).split(",").map((tag) => tag.trim()).filter(Boolean).slice(0, 5) : [],
       pageUrl: row.bvid ? `https://www.bilibili.com/video/${row.bvid}` : "https://www.bilibili.com",
       shape: "landscape",
-      channel: "search"
+      channel: "search",
+      tname: str(row.typename) || void 0
     };
   }).filter((item) => item.id);
   return {
@@ -2498,10 +2780,43 @@ async function search(keyword, page, cookie) {
     fetchedAt: Date.now()
   };
 }
-var import_plugin_sdk3, API, PASSPORT, CHANNELS, FALLBACK_HOSTS, PROFILE, cookieOf, danmakuCache;
+async function sendDanmaku(item, text, cookie, atMs = 0) {
+  if (!item.cid) throw new FlowError("BILI_NO_CID", "\u7F3A\u5C11\u89C6\u9891\u5206\u7247 ID\uFF0C\u65E0\u6CD5\u53D1\u9001\u5F39\u5E55");
+  const payload = new URLSearchParams();
+  payload.set("type", "1");
+  payload.set("oid", String(item.cid));
+  payload.set("msg", text);
+  payload.set("bvid", item.id);
+  payload.set("progress", String(Math.max(0, Math.round(atMs))));
+  payload.set("mode", "1");
+  payload.set("fontsize", "25");
+  payload.set("color", "16777215");
+  payload.set("csrf", csrfOf(cookie));
+  const result = await request(`${API}/x/v2/dm/post`, {
+    platform: "bilibili",
+    method: "POST",
+    body: payload.toString(),
+    cookie,
+    headers: { Referer: item.pageUrl, "Content-Type": "application/x-www-form-urlencoded" }
+  });
+  const data = safeJson(result.body);
+  if (!data) throw new FlowError("BILI_BAD_JSON", "\u5F39\u5E55\u63A5\u53E3\u8FD4\u56DE\u5F02\u5E38");
+  if (data.code !== 0) throw new FlowError("BILI_DM", data.message || `\u53D1\u9001\u5931\u8D25\uFF08${data.code}\uFF09`);
+}
+async function follow(item, value, cookie) {
+  if (!item.authorId) throw new FlowError("BILI_NO_MID", "\u7F3A\u5C11 UP \u4E3B ID");
+  await postAction(
+    "/x/relation/modify",
+    { fid: item.authorId, act: value ? 1 : 2, re_src: 11, csrf: csrfOf(cookie) },
+    cookie,
+    item
+  );
+}
+var import_crypto, import_plugin_sdk3, API, PASSPORT, CHANNELS, MIXIN_TAB, wbiKeysCache, detailCache, PROFILE, cookieOf, danmakuCache;
 var init_bilibili = __esm({
   "src/platforms/bilibili.ts"() {
     "use strict";
+    import_crypto = require("crypto");
     import_plugin_sdk3 = __toESM(require_dist());
     init_store();
     init_http();
@@ -2513,11 +2828,74 @@ var init_bilibili = __esm({
       { id: "ranking", name: "\u6392\u884C\u699C", hint: "\u6BCF\u5C0F\u65F6\u66F4\u65B0" },
       { id: "weekly", name: "\u6BCF\u5468\u5FC5\u770B", hint: "\u7F16\u8F91\u7CBE\u9009" }
     ];
-    FALLBACK_HOSTS = [
-      "upos-sz-estgoss.bilivideo.com",
-      "upos-sz-mirrorcos.bilivideo.com",
-      "upos-sz-mirrorali.bilivideo.com"
+    MIXIN_TAB = [
+      46,
+      47,
+      18,
+      2,
+      53,
+      8,
+      23,
+      32,
+      15,
+      50,
+      10,
+      31,
+      58,
+      3,
+      45,
+      35,
+      27,
+      43,
+      5,
+      49,
+      33,
+      9,
+      42,
+      19,
+      29,
+      28,
+      14,
+      39,
+      12,
+      38,
+      41,
+      13,
+      37,
+      48,
+      7,
+      16,
+      24,
+      55,
+      40,
+      61,
+      26,
+      17,
+      0,
+      1,
+      60,
+      51,
+      30,
+      4,
+      22,
+      25,
+      54,
+      21,
+      56,
+      59,
+      6,
+      63,
+      57,
+      62,
+      11,
+      36,
+      20,
+      34,
+      44,
+      52
     ];
+    wbiKeysCache = null;
+    detailCache = /* @__PURE__ */ new Map();
     PROFILE = PROFILES.bilibili;
     cookieOf = cookieHeader;
     danmakuCache = /* @__PURE__ */ new Map();
@@ -2543,368 +2921,14 @@ init_util();
 // src/platforms/index.ts
 init_http();
 init_bilibili();
-
-// src/platforms/douyin.ts
-init_http();
-init_util();
-var SHARE_HOST = "https://www.iesdouyin.com";
-function findVideoNode(input, depth = 0) {
-  if (!input || depth > 8) return null;
-  if (Array.isArray(input)) {
-    for (const item of input) {
-      const found = findVideoNode(item, depth + 1);
-      if (found) return found;
-    }
-    return null;
-  }
-  if (typeof input !== "object") return null;
-  const record = input;
-  if (record.aweme_id && record.video) return record;
-  if (record.awemeId && record.video) return record;
-  for (const value of Object.values(record)) {
-    const found = findVideoNode(value, depth + 1);
-    if (found) return found;
-  }
-  return null;
-}
-function unwrapRouterData(html) {
-  const router = pick(html, /window\._ROUTER_DATA\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
-  if (router) {
-    const parsed = safeJson(router);
-    if (parsed) return parsed;
-  }
-  const render = pick(html, /<script id="RENDER_DATA" type="application\/json">([\s\S]*?)<\/script>/);
-  if (render) {
-    const parsed = safeJson(decodeHtmlEntities(decodeURIComponent(render)));
-    if (parsed) return parsed;
-  }
-  return null;
-}
-function firstUrl(list) {
-  if (!list || !list.length) return "";
-  const https = list.filter((item) => typeof item === "string" && item.startsWith("http"));
-  return (https.find((item) => item.includes("play") && !item.includes("playwm")) || https[0] || "").replace(
-    /^http:/,
-    "https:"
-  );
-}
-function toItem2(node) {
-  var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k;
-  const id = str(node.aweme_id);
-  const video = node.video || {};
-  const play5 = firstUrl((_a = video.play_addr) == null ? void 0 : _a.url_list);
-  const cover = firstUrl((_b = video.origin_cover) == null ? void 0 : _b.url_list) || firstUrl((_c = video.cover) == null ? void 0 : _c.url_list);
-  const width = num(video.width);
-  const height = num(video.height);
-  return {
-    id,
-    platform: "douyin",
-    oid: id,
-    title: truncate(str(node.desc).trim() || "\u6296\u97F3\u89C6\u9891", 120),
-    desc: truncate(str(node.desc), 300),
-    author: str((_d = node.author) == null ? void 0 : _d.nickname) || "\u6296\u97F3\u7528\u6237",
-    authorId: str((_e = node.author) == null ? void 0 : _e.uid),
-    avatar: firstUrl((_g = (_f = node.author) == null ? void 0 : _f.avatar_thumb) == null ? void 0 : _g.url_list),
-    cover,
-    duration: Math.round(num(video.duration) / 1e3),
-    publishedAt: num(node.create_time) * 1e3,
-    stats: {
-      view: num((_h = node.statistics) == null ? void 0 : _h.play_count),
-      like: num((_i = node.statistics) == null ? void 0 : _i.digg_count),
-      comment: num((_j = node.statistics) == null ? void 0 : _j.comment_count),
-      share: num((_k = node.statistics) == null ? void 0 : _k.share_count)
-    },
-    tags: (node.text_extra || []).map((tag) => str(tag.hashtag_name)).filter(Boolean).slice(0, 4),
-    pageUrl: `https://www.douyin.com/video/${id}`,
-    shape: width && height ? width / height < 0.8 ? "portrait" : "landscape" : "portrait",
-    channel: "link",
-    qualityHint: play5 ? void 0 : "\u672A\u89E3\u6790\u5230\u76F4\u94FE"
-  };
-}
-function extractId(text) {
-  const patterns = [/\/video\/(\d{6,})/, /modal_id=(\d{6,})/, /aweme_id=(\d{6,})/, /(\d{19})/];
-  for (const pattern of patterns) {
-    const match = pattern.exec(text);
-    if (match == null ? void 0 : match[1]) return match[1];
-  }
-  return "";
-}
-async function resolveLink(url, cookie) {
-  const jumped = await follow(url, { platform: "douyin", cookie });
-  const finalUrl = jumped.url;
-  const id = extractId(finalUrl) || extractId(url);
-  if (!id) {
-    throw new FlowError("DY_NO_ID", "\u6CA1\u80FD\u4ECE\u94FE\u63A5\u91CC\u8BC6\u522B\u51FA\u89C6\u9891 ID", "\u8BF7\u786E\u8BA4\u590D\u5236\u7684\u662F\u6296\u97F3 App \u7684\u300C\u5206\u4EAB \u2192 \u590D\u5236\u94FE\u63A5\u300D\u3002");
-  }
-  const pageUrl = `${SHARE_HOST}/share/video/${id}/`;
-  const page = await request(pageUrl, { platform: "douyin", cookie, retry: 1 });
-  if (page.status >= 400) {
-    throw new FlowError("DY_SHARE", `\u5206\u4EAB\u9875\u8FD4\u56DE HTTP ${page.status}`, "\u94FE\u63A5\u53EF\u80FD\u5DF2\u5931\u6548\uFF0C\u6216\u8BE5\u89C6\u9891\u88AB\u8BBE\u4E3A\u79C1\u5BC6\u3002", page.status);
-  }
-  const data = unwrapRouterData(page.body);
-  const node = findVideoNode(data);
-  if (node) {
-    const item = toItem2(node);
-    if (!item.cover) {
-      item.cover = pick(page.body, /<meta property="og:image" content="([^"]+)"/);
-    }
-    return item;
-  }
-  const play5 = pick(page.body, /"play_addr"\s*:\s*\{[^}]*"url_list"\s*:\s*\["([^"]+)"/) || pick(page.body, /<meta property="og:video" content="([^"]+)"/);
-  if (!play5) {
-    throw new FlowError(
-      "DY_PARSE",
-      "\u6296\u97F3\u5206\u4EAB\u9875\u7ED3\u6784\u53D8\u5316\uFF0C\u672A\u80FD\u89E3\u6790",
-      "\u53EF\u4EE5\u6539\u7528\u300C\u7C98\u8D34\u5206\u4EAB\u6587\u6848\u300D\uFF0C\u6216\u5728\u6D4F\u89C8\u5668\u91CC\u6253\u5F00\u540E\u7528 AI \u7684 resolve_link \u5DE5\u5177\u518D\u8BD5\u3002"
-    );
-  }
-  return {
-    id,
-    platform: "douyin",
-    oid: id,
-    title: decodeHtmlEntities(pick(page.body, /<meta property="og:title" content="([^"]+)"/) || "\u6296\u97F3\u89C6\u9891"),
-    author: decodeHtmlEntities(pick(page.body, /"nickname"\s*:\s*"([^"]+)"/) || "\u6296\u97F3\u7528\u6237"),
-    cover: pick(page.body, /<meta property="og:image" content="([^"]+)"/).replace(/^http:/, "https:"),
-    duration: 0,
-    stats: { view: 0, like: 0, comment: 0, share: 0 },
-    pageUrl: `https://www.douyin.com/video/${id}`,
-    shape: "portrait",
-    channel: "link"
-  };
-}
-async function listFeed2(channel, cursor, cookie) {
-  var _a, _b;
-  if (channel === "link") {
-    return {
-      platform: "douyin",
-      channel,
-      items: [],
-      next: null,
-      notes: ["\u6296\u97F3\u94FE\u63A5\u6A21\u5F0F\uFF1A\u5728\u6296\u97F3\u91CC\u70B9\u300C\u5206\u4EAB \u2192 \u590D\u5236\u94FE\u63A5\u300D\uFF0C\u56DE\u5230\u6D41\u5149\u7C98\u8D34\u5373\u53EF\u64AD\u653E\u3002"],
-      fetchedAt: Date.now()
-    };
-  }
-  if (channel === "hot") {
-    try {
-      const { data } = await requestJson(`${SHARE_HOST}/web/api/v2/hotsearch/billboard/aweme/?aid=6383&count=20`, {
-        platform: "douyin",
-        cookie
-      });
-      const list = data.aweme_list || ((_a = data.data) == null ? void 0 : _a.aweme_list) || ((_b = data.data) == null ? void 0 : _b.list) || [];
-      if (list.length) {
-        return {
-          platform: "douyin",
-          channel,
-          items: list.map(toItem2).filter((item) => item.id),
-          next: null,
-          notes: ["\u70ED\u699C\u63A5\u53E3\u672A\u7B7E\u540D\uFF0C\u5185\u5BB9\u53EF\u80FD\u6EDE\u540E\uFF1B\u4E0B\u62C9\u53EF\u5237\u65B0\u3002"],
-          fetchedAt: Date.now()
-        };
-      }
-    } catch {
-    }
-    throw new FlowError(
-      "DY_SIGNED",
-      "\u6296\u97F3\u70ED\u699C\u9700\u8981\u7B7E\u540D\u53C2\u6570\uFF0C\u63D2\u4EF6\u65E0\u6CD5\u76F4\u8FDE",
-      "\u6539\u300C\u94FE\u63A5\u300D\u9891\u9053\uFF0C\u6216\u5728\u6296\u97F3\u590D\u5236\u94FE\u63A5\u540E\u7C98\u8D34\u8FDB\u6765\uFF1B\u4E5F\u53EF\u4EE5\u626B\u7801\u767B\u5F55\u540E\u91CD\u8BD5\uFF08\u4ECD\u53D7\u7B7E\u540D\u9650\u5236\uFF09\u3002"
-    );
-  }
-  throw new FlowError("DY_CHANNEL", `\u672A\u77E5\u9891\u9053 ${channel}`);
-}
-async function play2(item, cookie) {
-  var _a, _b, _c, _d;
-  if (!item.id) throw new FlowError("DY_NO_ID", "\u7F3A\u5C11\u89C6\u9891 ID");
-  const detail = await resolveLink(`https://www.douyin.com/video/${item.id}`, cookie);
-  const page = await request(`${SHARE_HOST}/share/video/${item.id}/`, { platform: "douyin", cookie });
-  const data = unwrapRouterData(page.body);
-  const node = findVideoNode(data);
-  const url = firstUrl((_b = (_a = node == null ? void 0 : node.video) == null ? void 0 : _a.play_addr) == null ? void 0 : _b.url_list) || pick(page.body, /"play_addr"\s*:\s*\{[^}]*"url_list"\s*:\s*\["([^"]+)"/);
-  if (!url) {
-    throw new FlowError("DY_NO_PLAY", "\u6CA1\u6709\u53D6\u5230\u53EF\u64AD\u653E\u5730\u5740", "\u53EF\u80FD\u662F\u56FE\u6587\u4F5C\u54C1\u6216\u9700\u8981\u767B\u5F55\u3002");
-  }
-  return {
-    url,
-    quality: 480,
-    label: "\u6296\u97F3\u6E90",
-    expiresAt: Date.now() + 20 * 60 * 1e3,
-    guest: !cookie,
-    backups: (((_d = (_c = node == null ? void 0 : node.video) == null ? void 0 : _c.play_addr) == null ? void 0 : _d.url_list) || []).slice(1)
-  };
-}
-async function comments2(item) {
-  const note = [];
-  return {
-    items: note,
-    next: null,
-    total: 0,
-    notes: ["\u6296\u97F3\u8BC4\u8BBA\u63A5\u53E3\u9700\u8981\u7B7E\u540D\uFF0C\u5F53\u524D\u4EC5\u652F\u6301\u5728 App \u5185\u67E5\u770B\uFF1BB \u7AD9\u89C6\u9891\u53EF\u5728\u6D41\u5149\u91CC\u76F4\u63A5\u770B\u8BC4\u8BBA\u3002"]
-  };
-}
-
-// src/platforms/kuaishou.ts
-init_http();
-init_util();
-function randomDid() {
-  let out = "web_";
-  for (let index = 0; index < 32; index += 1) {
-    out += "0123456789abcdef"[Math.floor(Math.random() * 16)];
-  }
-  return out;
-}
-function withDid(cookie) {
-  if (/\bdid=/.test(cookie)) return cookie;
-  return `${cookie ? `${cookie}; ` : ""}did=${randomDid()}`;
-}
-function extractId2(text) {
-  const patterns = [/\/photo\/([A-Za-z0-9_-]{6,})/, /photoId=([A-Za-z0-9_-]{6,})/, /\/short-video\/([A-Za-z0-9_-]{6,})/];
-  for (const pattern of patterns) {
-    const match = pattern.exec(text);
-    if (match == null ? void 0 : match[1]) return match[1];
-  }
-  return "";
-}
-function findPhoto(input, depth = 0) {
-  if (!input || depth > 9) return null;
-  if (Array.isArray(input)) {
-    for (const item of input) {
-      const found = findPhoto(item, depth + 1);
-      if (found) return found;
-    }
-    return null;
-  }
-  if (typeof input !== "object") return null;
-  const record = input;
-  if ((record.photoUrl || record.manifest) && (record.photoId || record.caption)) {
-    return record;
-  }
-  for (const value of Object.values(record)) {
-    const found = findPhoto(value, depth + 1);
-    if (found) return found;
-  }
-  return null;
-}
-function parsePage(html, id) {
-  const apollo = pick(html, /window\.__APOLLO_STATE__\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
-  if (apollo) {
-    const node = findPhoto(safeJson(apollo));
-    if (node) return node;
-  }
-  const initial = pick(html, /window\.__INITIAL_STATE__\s*=\s*(\{[\s\S]*?\});?\s*<\/script>/);
-  if (initial) {
-    const node = findPhoto(safeJson(initial));
-    if (node) return node;
-  }
-  const photoUrl = pick(html, /"photoUrl"\s*:\s*"(https:[^"]+)"/) || pick(html, /<meta property="og:video" content="([^"]+)"/);
-  if (!photoUrl) return null;
-  return {
-    photoId: id,
-    caption: decodeHtmlEntities(pick(html, /"caption"\s*:\s*"([^"]*)"/) || pick(html, /<meta property="og:title" content="([^"]*)"/)),
-    photoUrl: photoUrl.replace(/\\u002F/g, "/"),
-    poster: pick(html, /"poster"\s*:\s*"(https:[^"]+)"/) || pick(html, /<meta property="og:image" content="([^"]+)"/),
-    userName: decodeHtmlEntities(pick(html, /"userName"\s*:\s*"([^"]*)"/)),
-    likeCount: num(pick(html, /"likeCount"\s*:\s*(\d+)/))
-  };
-}
-function toItem3(photo, id) {
-  const url = str(photo.photoUrl).replace(/\\u002F/g, "/").replace(/^http:/, "https:");
-  return {
-    id: str(photo.photoId) || id,
-    platform: "kuaishou",
-    oid: id,
-    title: truncate(decodeHtmlEntities(str(photo.caption)) || "\u5FEB\u624B\u4F5C\u54C1", 120),
-    desc: truncate(decodeHtmlEntities(str(photo.caption)), 300),
-    author: str(photo.userName) || "\u5FEB\u624B\u7528\u6237",
-    authorId: str(photo.userId),
-    avatar: str(photo.headUrl).replace(/^http:/, "https:"),
-    cover: str(photo.poster).replace(/^http:/, "https:"),
-    duration: Math.round(num(photo.duration) / 1e3),
-    publishedAt: num(photo.timestamp),
-    stats: {
-      view: num(photo.viewCount),
-      like: num(photo.likeCount),
-      comment: num(photo.commentCount),
-      share: 0
-    },
-    pageUrl: url || `https://www.kuaishou.com/short-video/${id}`,
-    shape: "portrait",
-    channel: "link",
-    qualityHint: url ? void 0 : "\u672A\u89E3\u6790\u5230\u76F4\u94FE"
-  };
-}
-async function resolveLink2(url, cookie) {
-  const jumped = await follow(url, { platform: "kuaishou", cookie: withDid(cookie) });
-  const id = extractId2(jumped.url) || extractId2(url);
-  if (!id) {
-    throw new FlowError("KS_NO_ID", "\u6CA1\u80FD\u4ECE\u94FE\u63A5\u91CC\u8BC6\u522B\u51FA\u4F5C\u54C1 ID", "\u8BF7\u590D\u5236\u5FEB\u624B App \u7684\u300C\u5206\u4EAB \u2192 \u590D\u5236\u94FE\u63A5\u300D\u3002");
-  }
-  const pageUrl = `https://v.m.chenzhongtech.com/fw/photo/${id}`;
-  const page = await request(pageUrl, { platform: "kuaishou", cookie: withDid(cookie) });
-  const photo = parsePage(page.body, id);
-  if (!photo) {
-    throw new FlowError(
-      "KS_PARSE",
-      "\u5FEB\u624B\u4F5C\u54C1\u9875\u7ED3\u6784\u53D8\u5316\uFF0C\u672A\u80FD\u89E3\u6790",
-      "\u53EF\u4EE5\u5728\u6D4F\u89C8\u5668\u6253\u5F00\u540E\u91CD\u8BD5\uFF1B\u5FEB\u624B\u63A5\u53E3\u5BF9\u672A\u767B\u5F55\u8BBF\u95EE\u9650\u5236\u8F83\u591A\u3002"
-    );
-  }
-  return toItem3(photo, id);
-}
-async function listFeed3(channel) {
-  if (channel === "link") {
-    return {
-      platform: "kuaishou",
-      channel,
-      items: [],
-      next: null,
-      notes: ["\u5FEB\u624B\u94FE\u63A5\u6A21\u5F0F\uFF1A\u590D\u5236\u4F5C\u54C1\u94FE\u63A5\u540E\u7C98\u8D34\u5230\u6D41\u5149\u5373\u53EF\u64AD\u653E\u3002"],
-      fetchedAt: Date.now()
-    };
-  }
-  throw new FlowError(
-    "KS_SIGNED",
-    "\u5FEB\u624B\u4FE1\u606F\u6D41\u9700\u8981 __NS_sig3 \u7B7E\u540D\uFF0C\u63D2\u4EF6\u65E0\u6CD5\u76F4\u8FDE",
-    "\u5207\u5230\u300C\u94FE\u63A5\u300D\u9891\u9053\u7C98\u8D34\u4F5C\u54C1\u94FE\u63A5\uFF1B\u6216\u626B\u7801\u767B\u5F55\u540E\u4ECD\u8D70\u94FE\u63A5\u89E3\u6790\uFF08\u66F4\u7A33\u5B9A\uFF09\u3002"
-  );
-}
-async function play3(item, cookie) {
-  const id = item.oid || item.id;
-  const pageUrl = `https://v.m.chenzhongtech.com/fw/photo/${id}`;
-  const page = await request(pageUrl, { platform: "kuaishou", cookie: withDid(cookie) });
-  const photo = parsePage(page.body, id);
-  const url = str(photo == null ? void 0 : photo.photoUrl).replace(/\\u002F/g, "/");
-  if (!url) throw new FlowError("KS_NO_PLAY", "\u6CA1\u6709\u53D6\u5230\u53EF\u64AD\u653E\u5730\u5740", "\u8BE5\u4F5C\u54C1\u53EF\u80FD\u9700\u8981\u767B\u5F55\u6216\u5DF2\u5220\u9664\u3002");
-  return {
-    url,
-    quality: 540,
-    label: "\u5FEB\u624B\u6E90",
-    expiresAt: Date.now() + 20 * 60 * 1e3,
-    guest: !cookie
-  };
-}
-async function comments3() {
-  return {
-    items: [],
-    next: null,
-    total: 0,
-    notes: ["\u5FEB\u624B\u8BC4\u8BBA\u63A5\u53E3\u9700\u8981\u7B7E\u540D\uFF0C\u6682\u4E0D\u652F\u6301\u5728\u63D2\u4EF6\u5185\u8BFB\u53D6\u3002"]
-  };
-}
-
-// src/platforms/index.ts
 var CHANNELS2 = {
   bilibili: [
-    { id: "popular", name: "\u70ED\u95E8", hint: "\u5168\u7AD9\u7EFC\u5408\u70ED\u5EA6 \xB7 \u514D\u767B\u5F55", mode: "feed" },
-    { id: "ranking", name: "\u6392\u884C\u699C", hint: "\u6BCF\u5C0F\u65F6\u66F4\u65B0 \xB7 \u514D\u767B\u5F55", mode: "feed" },
+    { id: "popular", name: "\u63A8\u8350", hint: "\u5168\u7AD9\u7EFC\u5408\u70ED\u5EA6 \xB7 \u514D\u767B\u5F55", mode: "feed" },
+    { id: "ranking", name: "\u70ED\u95E8", hint: "\u6392\u884C\u699C \xB7 \u6BCF\u5C0F\u65F6\u66F4\u65B0", mode: "feed" },
     { id: "weekly", name: "\u6BCF\u5468\u5FC5\u770B", hint: "\u9700\u8981\u767B\u5F55", mode: "feed" }
   ],
-  douyin: [
-    { id: "hot", name: "\u70ED\u699C", hint: "\u5C3D\u529B\u800C\u4E3A \xB7 \u53EF\u80FD\u88AB\u7B7E\u540D\u62E6\u622A", mode: "mixed" },
-    { id: "link", name: "\u7C98\u8D34\u94FE\u63A5", hint: "\u590D\u5236\u5206\u4EAB\u94FE\u63A5\u5373\u53EF\u64AD\u653E", mode: "link" }
-  ],
-  kuaishou: [
-    { id: "hot", name: "\u70ED\u699C", hint: "\u9700\u8981\u7B7E\u540D \xB7 \u591A\u6570\u60C5\u51B5\u4E0D\u53EF\u7528", mode: "mixed" },
-    { id: "link", name: "\u7C98\u8D34\u94FE\u63A5", hint: "\u590D\u5236\u4F5C\u54C1\u94FE\u63A5\u5373\u53EF\u64AD\u653E", mode: "link" }
-  ]
+  douyin: [],
+  kuaishou: []
 };
 var PLATFORM_META = {
   bilibili: { name: "\u54D4\u54E9\u54D4\u54E9", short: "B \u7AD9", accent: "#FB7299", login: "\u626B\u7801" },
@@ -2913,55 +2937,43 @@ var PLATFORM_META = {
 };
 function detectPlatform(url) {
   if (/bilibili\.com|b23\.tv/i.test(url)) return "bilibili";
-  if (/douyin\.com|iesdouyin\.com/i.test(url)) return "douyin";
-  if (/kuaishou\.com|chenzhongtech\.com|gifshow\.com/i.test(url)) return "kuaishou";
   return null;
 }
-async function listFeed4(platform, channel, cursor, cookie) {
-  if (platform === "bilibili") return listFeed(channel, cursor, cookie);
-  if (platform === "douyin") return listFeed2(channel, cursor, cookie);
-  return listFeed3(channel);
+async function listFeed2(platform, channel, cursor, cookie) {
+  if (platform !== "bilibili") {
+    throw new FlowError("UNSUPPORTED", "\u5F53\u524D\u53EA\u652F\u6301 B \u7AD9");
+  }
+  return listFeed(channel, cursor, cookie);
 }
-async function play4(item, cookie, quality) {
-  if (item.platform === "bilibili") return play(item, cookie, quality);
-  if (item.platform === "douyin") return play2(item, cookie);
-  return play3(item, cookie);
+async function play2(item, cookie, quality) {
+  if (item.platform !== "bilibili") throw new FlowError("UNSUPPORTED", "\u5F53\u524D\u53EA\u652F\u6301 B \u7AD9");
+  return play(item, cookie, quality);
 }
-async function comments4(item, cursor, sort, pageSize, cookie) {
-  if (item.platform === "bilibili") return comments(item, cursor, sort, pageSize, cookie);
-  if (item.platform === "douyin") return comments2(item);
-  return comments3();
+async function comments2(item, cursor, sort, pageSize, cookie) {
+  if (item.platform !== "bilibili") throw new FlowError("UNSUPPORTED", "\u5F53\u524D\u53EA\u652F\u6301 B \u7AD9");
+  return comments(item, cursor, sort, pageSize, cookie);
 }
 async function authStatus(platform, cookie) {
   if (platform === "bilibili") return nav(cookie);
-  const keys = cookie ? cookie.split(";").filter((part) => part.includes("=")).length : 0;
-  return {
-    platform,
-    loggedIn: Boolean(cookie),
-    cookieKeys: keys,
-    name: cookie ? "\u5DF2\u914D\u7F6E Cookie" : void 0,
-    expiresHint: cookie ? "Cookie \u6709\u6548\u6027\u7531\u5E73\u53F0\u4FA7\u51B3\u5B9A" : void 0
-  };
+  return { platform, loggedIn: false, cookieKeys: 0 };
 }
-async function resolveLink3(url, cookie) {
+async function resolveLink(url, cookie) {
   const platform = detectPlatform(url);
-  if (platform === "bilibili") {
-    const match = /(BV[0-9A-Za-z]{10})/.exec(url);
-    const av = /\/av(\d+)/i.exec(url);
-    if (!match && !av) {
-      throw new FlowError("BILI_LINK", "\u8FD9\u4E2A B \u7AD9\u94FE\u63A5\u91CC\u6CA1\u6709\u8BC6\u522B\u5230\u89C6\u9891\u53F7", "\u652F\u6301 BV \u53F7\u6216 av \u53F7\u94FE\u63A5\u3002");
-    }
-    if (match) return detailByBvid(match[1], cookie);
-    return detailByAid(av[1], cookie);
+  if (platform !== "bilibili") {
+    throw new FlowError("LINK_UNKNOWN", "\u53EA\u8BA4\u8BC6 B \u7AD9\u94FE\u63A5", "\u652F\u6301 BV \u53F7\u3001av \u53F7\u4E0E b23.tv \u77ED\u94FE\u3002");
   }
-  if (platform === "douyin") return resolveLink(url, cookie);
-  if (platform === "kuaishou") return resolveLink2(url, cookie);
-  throw new FlowError("LINK_UNKNOWN", "\u4E0D\u8BA4\u8BC6\u8FD9\u4E2A\u94FE\u63A5", "\u76EE\u524D\u652F\u6301 B \u7AD9\u3001\u6296\u97F3\u3001\u5FEB\u624B\u7684\u5206\u4EAB\u94FE\u63A5\u3002");
+  const match = /(BV[0-9A-Za-z]{10})/.exec(url);
+  const av = /\/av(\d+)/i.exec(url);
+  if (!match && !av) {
+    throw new FlowError("BILI_LINK", "\u8FD9\u4E2A B \u7AD9\u94FE\u63A5\u91CC\u6CA1\u6709\u8BC6\u522B\u5230\u89C6\u9891\u53F7", "\u652F\u6301 BV \u53F7\u6216 av \u53F7\u94FE\u63A5\u3002");
+  }
+  if (match) return detailByBvid(match[1], cookie);
+  return detailByAid(av[1], cookie);
 }
 
 // src/handlers/auth.ts
 init_bilibili();
-var PLATFORMS = ["bilibili", "douyin", "kuaishou"];
+var PLATFORMS = ["bilibili"];
 var cache = /* @__PURE__ */ new Map();
 var TTL = 45e3;
 async function statusOf(platform, force = false) {
@@ -3000,11 +3012,8 @@ var authHandlers = {
     const platform = str(args.platform, "bilibili");
     const cookie = str(args.cookie) || await getCookie(platform);
     if (!cookie) throw new FlowError("NO_COOKIE", "\u8FD8\u6CA1\u6709\u586B Cookie");
-    if (platform === "bilibili") {
-      const result = await probe(cookie);
-      return { ok: result.ok, message: result.message };
-    }
-    return { ok: true, message: "\u5DF2\u8BB0\u5F55 Cookie\uFF08\u8BE5\u5E73\u53F0\u6CA1\u6709\u514D\u8D39\u7684\u8D44\u6599\u63A5\u53E3\uFF0C\u5B9E\u9645\u4EE5\u64AD\u653E\u662F\u5426\u6210\u529F\u4E3A\u51C6\uFF09" };
+    const result = await probe(cookie);
+    return { ok: result.ok, message: result.message };
   },
   "auth.cookie.set": async (args) => {
     const platform = str(args.platform);
@@ -3012,11 +3021,9 @@ var authHandlers = {
     const cookie = normalizeCookie(str(args.cookie));
     if (!cookie) throw new FlowError("PARAM", "Cookie \u4E3A\u7A7A");
     if (cookie.length > 6e4) throw new FlowError("PARAM", "Cookie \u8FC7\u957F");
-    if (platform === "bilibili") {
-      const probe2 = await probe(cookie);
-      if (!probe2.ok) {
-        throw new FlowError("COOKIE_INVALID", probe2.message, "\u8BF7\u786E\u8BA4\u590D\u5236\u7684\u662F\u6D4F\u89C8\u5668\u91CC\u5DF2\u767B\u5F55\u72B6\u6001\u4E0B\u7684\u5B8C\u6574 Cookie\u3002");
-      }
+    const probe2 = await probe(cookie);
+    if (!probe2.ok) {
+      throw new FlowError("COOKIE_INVALID", probe2.message, "\u8BF7\u786E\u8BA4\u590D\u5236\u7684\u662F\u6D4F\u89C8\u5668\u91CC\u5DF2\u767B\u5F55\u72B6\u6001\u4E0B\u7684\u5B8C\u6574 Cookie\u3002");
     }
     await setCookie(platform, cookie);
     cache.delete(platform);
@@ -3056,13 +3063,9 @@ var authHandlers = {
   },
   "auth.openLoginPage": async (args) => {
     const platform = str(args.platform, "bilibili");
-    const urls = {
-      bilibili: "https://passport.bilibili.com/login",
-      douyin: "https://www.douyin.com/",
-      kuaishou: "https://www.kuaishou.com/"
-    };
-    await (0, import_plugin_sdk4.hostCall)("host.ui.openUrl", { url: urls[platform] || urls.bilibili });
-    return { ok: true, url: urls[platform] || urls.bilibili };
+    const url = "https://passport.bilibili.com/login";
+    await (0, import_plugin_sdk4.hostCall)("host.ui.openUrl", { url });
+    return { ok: true, url };
   }
 };
 
@@ -3101,11 +3104,11 @@ function itemOf(args) {
 var feedHandlers = {
   "feed.channels": () => ({ channels: CHANNELS2, platforms: PLATFORM_META }),
   "feed.list": async (args) => {
-    const platform = str(args.platform, "bilibili");
-    const channel = str(args.channel, CHANNELS2[platform][0].id);
+    const platform = "bilibili";
+    const channel = str(args.channel, CHANNELS2.bilibili[0].id);
     const cursor = args.cursor ? str(args.cursor) : null;
     const cookie = await getCookie(platform);
-    const page = await listFeed4(platform, channel, cursor, cookie);
+    const page = await listFeed2(platform, channel, cursor, cookie);
     const guest = !cookie;
     const items = guest ? shuffle(page.items) : page.items;
     const notes = page.notes.slice();
@@ -3126,7 +3129,7 @@ var feedHandlers = {
     if (!url) throw new FlowError("PARAM", "\u8BF7\u5148\u7C98\u8D34\u94FE\u63A5");
     const detected = detectPlatform(url);
     const cookie = detected ? await getCookie(detected) : "";
-    const item = await resolveLink3(url, cookie);
+    const item = await resolveLink(url, cookie);
     await bumpStat(item.platform, "opened");
     return { item };
   },
@@ -3134,7 +3137,7 @@ var feedHandlers = {
     const item = itemOf(args);
     const quality = str(args.quality, "auto");
     const cookie = await getCookie(item.platform);
-    const info = await play4(item, cookie, quality);
+    const info = await play2(item, cookie, quality);
     const state2 = await loadState();
     state2.stats[item.platform].watched += 1;
     return { play: info, guest: !cookie };
@@ -3147,11 +3150,35 @@ var feedHandlers = {
     const result = await search(keyword, page, cookie);
     return { ...result, keyword };
   },
+  "feed.detail": async (args) => {
+    const item = itemOf(args);
+    const cookie = await getCookie("bilibili");
+    return detail(item, cookie, args.force === true);
+  },
+  "feed.replies": async (args) => {
+    const item = itemOf(args);
+    const rootId = str(args.rootId).trim();
+    if (!rootId) throw new FlowError("PARAM", "\u7F3A\u5C11\u8981\u67E5\u770B\u7684\u8BC4\u8BBA");
+    const cookie = await getCookie("bilibili");
+    const cursor = args.cursor ? str(args.cursor) : null;
+    return replies(item, rootId, cursor, cookie);
+  },
+  "feed.hotwords": async () => {
+    const cookie = await getCookie("bilibili");
+    const words = await hotwords(cookie);
+    return { words };
+  },
+  "feed.danmaku.send": async (args) => {
+    const item = itemOf(args);
+    const text = str(args.text).trim();
+    if (!text) throw new FlowError("PARAM", "\u5F39\u5E55\u5185\u5BB9\u4E3A\u7A7A");
+    if (text.length > 60) throw new FlowError("PARAM", "\u5F39\u5E55\u6700\u591A 60 \u4E2A\u5B57");
+    const cookie = await requireCookie("bilibili", "\u53D1\u5F39\u5E55");
+    await sendDanmaku(item, text, cookie, num(args.timeMs, 0));
+    return { ok: true, message: "\u5F39\u5E55\u5DF2\u53D1\u9001" };
+  },
   "feed.danmaku": async (args) => {
     const item = itemOf(args);
-    if (item.platform !== "bilibili") {
-      return { items: [], note: "\u5F53\u524D\u53EA\u6709 B \u7AD9\u89C6\u9891\u6709\u5F39\u5E55\u63A5\u53E3" };
-    }
     return danmaku(item);
   },
   "feed.comments": async (args) => {
@@ -3160,16 +3187,13 @@ var feedHandlers = {
     const cursor = args.cursor ? str(args.cursor) : null;
     const sort = str(args.sort, "hot") === "new" ? "new" : "hot";
     const pageSize = Math.min(40, Math.max(10, num(args.pageSize, 20)));
-    const page = await comments4(item, cursor, sort, pageSize, cookie);
+    const page = await comments2(item, cursor, sort, pageSize, cookie);
     return page;
   },
   "feed.action": async (args) => {
     const item = itemOf(args);
     const action = str(args.action);
     const cookie = await requireCookie(item.platform, "\u4E92\u52A8");
-    if (item.platform !== "bilibili") {
-      throw new FlowError("UNSUPPORTED", `${PLATFORM_META[item.platform].short}\u6682\u4E0D\u652F\u6301\u63D2\u4EF6\u5185\u4E92\u52A8`, "\u53EF\u4EE5\u5728\u300C\u66F4\u591A\u300D\u91CC\u6253\u5F00\u539F\u9875\u9762\u3002");
-    }
     if (action === "like") {
       await like(item, args.value !== false, cookie);
       await bumpStat("bilibili", "likes");
@@ -3179,6 +3203,10 @@ var feedHandlers = {
       await coin(item, cookie);
       return { ok: true, message: "\u6295\u5E01\u6210\u529F" };
     }
+    if (action === "follow") {
+      await follow(item, args.value !== false, cookie);
+      return { ok: true, message: args.value === false ? "\u5DF2\u53D6\u6D88\u5173\u6CE8" : "\u5DF2\u5173\u6CE8" };
+    }
     if (action === "fav") {
       await fav(item, cookie);
       await bumpStat("bilibili", "favs");
@@ -3186,16 +3214,21 @@ var feedHandlers = {
     }
     throw new FlowError("UNSUPPORTED", `\u672A\u77E5\u64CD\u4F5C ${action}`);
   },
+  "feed.comment.like": async (args) => {
+    const item = itemOf(args);
+    const rpid = str(args.rpid).trim();
+    if (!rpid) throw new FlowError("PARAM", "\u7F3A\u5C11\u8BC4\u8BBA ID");
+    const cookie = await requireCookie("bilibili", "\u8BC4\u8BBA\u70B9\u8D5E");
+    await likeComment(item, rpid, args.value !== false, cookie);
+    return { ok: true, message: args.value === false ? "\u5DF2\u53D6\u6D88\u70B9\u8D5E" : "\u5DF2\u70B9\u8D5E" };
+  },
   "feed.comment.add": async (args) => {
     const item = itemOf(args);
     const text = str(args.text).trim();
     if (!text) throw new FlowError("PARAM", "\u8BC4\u8BBA\u4E0D\u80FD\u4E3A\u7A7A");
     if (text.length > 900) throw new FlowError("PARAM", "\u8BC4\u8BBA\u592A\u957F\u4E86");
     const cookie = await requireCookie(item.platform, "\u53D1\u8BC4\u8BBA");
-    if (item.platform !== "bilibili") {
-      throw new FlowError("UNSUPPORTED", "\u5F53\u524D\u53EA\u652F\u6301\u5728 B \u7AD9\u89C6\u9891\u4E0B\u53D1\u8BC4\u8BBA");
-    }
-    await sendComment(item, text, cookie);
+    await sendComment(item, text, cookie, str(args.root), str(args.parent));
     await bumpStat("bilibili", "comments");
     return { ok: true, message: "\u8BC4\u8BBA\u5DF2\u53D1\u9001" };
   },
@@ -3240,16 +3273,23 @@ ${item.pageUrl}`;
     const text = str(args.text).trim();
     if (!text) throw new FlowError("PARAM", "\u7B14\u8BB0\u5185\u5BB9\u4E3A\u7A7A");
     const state2 = peekState();
-    const resume = state2.resume;
-    if (!resume) throw new FlowError("NO_VIDEO", "\u5F53\u524D\u6CA1\u6709\u6B63\u5728\u64AD\u653E\u7684\u89C6\u9891");
+    let item = args.item;
+    let position = num(args.position, -1);
+    if (!item) {
+      const resume = state2.resume;
+      if (!resume) throw new FlowError("NO_VIDEO", "\u5F53\u524D\u6CA1\u6709\u6B63\u5728\u64AD\u653E\u7684\u89C6\u9891");
+      item = resume.item;
+      if (position < 0) position = resume.position;
+    }
+    if (position < 0) position = 0;
     await addNote({
       id: shortId("note"),
-      platform: resume.platform,
-      videoId: resume.item.id,
-      title: truncate(resume.item.title, 80),
+      platform: item.platform,
+      videoId: item.id,
+      title: truncate(item.title, 80),
       text: truncate(text, 500),
       at: Date.now(),
-      position: resume.position
+      position
     });
     return { ok: true };
   }
@@ -3279,7 +3319,7 @@ async function playOfItem(item) {
   const hit = playCache.get(key);
   if (hit && Date.now() - hit.at < 20 * 60 * 1e3) return hit.info;
   const cookie = await getCookie(item.platform);
-  const info = await play4(item, cookie, "auto");
+  const info = await play2(item, cookie, "auto");
   playCache.set(key, { at: Date.now(), info });
   return info;
 }
@@ -3289,8 +3329,8 @@ async function snapshot() {
   }
   const item = queue.items[queue.index];
   try {
-    const play5 = await playOfItem(item);
-    return { item, play: play5, index: queue.index, total: queue.items.length };
+    const play3 = await playOfItem(item);
+    return { item, play: play3, index: queue.index, total: queue.items.length };
   } catch (error) {
     return {
       item,
@@ -3329,6 +3369,25 @@ function dropPlayCache() {
 
 // src/handlers/overlay.ts
 init_util();
+var overlayVisible = false;
+function statePayload(snap) {
+  return {
+    type: "state",
+    item: snap.item,
+    play: snap.play,
+    index: snap.index,
+    total: snap.total,
+    error: snap.error || ""
+  };
+}
+async function pushStateToOverlay(snap) {
+  if (!overlayVisible) return;
+  const result = snap || await snapshot();
+  await (0, import_plugin_sdk6.hostCall)("host.overlay.postMessage", {
+    surface: "mini",
+    payload: statePayload(result)
+  }).catch(() => void 0);
+}
 var overlayHandlers = {
   /** 主页面同步播放队列，供浮层换片。 */
   "feed.queue.sync": (args) => {
@@ -3339,9 +3398,18 @@ var overlayHandlers = {
       items,
       index: num(args.index)
     });
+    void pushStateToOverlay();
     return { ok: true, total: items.length };
   },
   "overlay.state": () => snapshot(),
+  "overlay.status": () => {
+    const queue2 = peekQueue();
+    return {
+      open: overlayVisible,
+      index: queue2 ? queue2.index : 0,
+      total: queue2 ? queue2.items.length : 0
+    };
+  },
   "overlay.open": async (args) => {
     try {
       const info = await (0, import_plugin_sdk6.hostCall)("host.overlay.create", {
@@ -3350,6 +3418,8 @@ var overlayHandlers = {
         height: num(args.height, 168),
         visibilityPolicy: "always"
       });
+      overlayVisible = true;
+      void pushStateToOverlay();
       return { ok: true, overlay: info };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -3362,52 +3432,42 @@ var overlayHandlers = {
   },
   "overlay.close": async (args) => {
     const overlayId = str(args.overlayId);
-    if (!overlayId) throw new FlowError("PARAM", "\u7F3A\u5C11 overlayId");
-    await (0, import_plugin_sdk6.hostCall)("host.overlay.close", { overlayId });
-    return { ok: true };
-  },
-  /**
-   * 浮层 → 进程。
-   *
-   * 浮层页没有 plugin.invoke，所有请求都通过 overlay.postMessage 发到这里。
-   * 处理完必须用 host.overlay.postMessage 把状态推回浮层，
-   * 否则浮层拿不到任何数据，会一直停在「取流中」。
-   */
-  "overlay.message": async (args) => {
-    const payload = args.payload || {};
-    const overlayId = str(args.overlayId);
-    const type = str(payload.type, "state.request");
-    const action = str(payload.action, "refresh");
-    let result = await snapshot();
-    if (type === "state.request") {
-    } else if (type === "action") {
-      if (action === "next") result = await step(1);
-      else if (action === "prev") result = await step(-1);
-      else if (action === "refresh") {
-        dropPlayCache();
-        result = await snapshot();
-      } else if (action === "jump") {
-        result = await jumpToIndex(num(payload.index));
-      } else if (action === "close") {
-        if (overlayId) await (0, import_plugin_sdk6.hostCall)("host.overlay.close", { overlayId }).catch(() => void 0);
-        return { ok: true, closed: true };
+    try {
+      if (overlayId) await (0, import_plugin_sdk6.hostCall)("host.overlay.close", { overlayId });
+      else await (0, import_plugin_sdk6.hostCall)("host.overlay.close", { surface: "mini" });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!/not found|OVERLAY_NOT_FOUND/i.test(message)) {
+        throw new FlowError("OVERLAY_CLOSE_FAILED", "\u5173\u95ED\u60AC\u6D6E\u7A97\u5931\u8D25", message);
       }
     }
-    const state2 = {
-      item: result.item,
-      play: result.play,
-      index: result.index,
-      total: result.total,
-      error: result.error || null
-    };
-    await (0, import_plugin_sdk6.hostCall)("host.overlay.postMessage", {
-      surface: "mini",
-      payload: { type: "state", state: state2 }
-    }).catch(() => void 0);
-    if (result.item) (0, import_plugin_sdk6.emit)("overlay:item", state2);
-    return { ok: true, ...result };
+    overlayVisible = false;
+    return { ok: true };
   },
-  /** 浮层按钮直接取结果（不依赖事件总线）。 */
+  /** 浮层按钮 → 进程：state / ready / next / prev / refresh / closed */
+  "overlay.message": async (args) => {
+    const payload = args.payload || {};
+    const action = str(payload.action, "state");
+    let result = null;
+    if (action === "closed") {
+      overlayVisible = false;
+      return { ok: true, closed: true };
+    }
+    overlayVisible = true;
+    if (action === "next") result = await step(1);
+    else if (action === "prev") result = await step(-1);
+    else if (action === "refresh") {
+      dropPlayCache();
+      result = await snapshot();
+    } else if (action === "jump") {
+      result = await jumpToIndex(num(payload.index));
+    } else {
+      result = await snapshot();
+    }
+    await pushStateToOverlay(result || void 0);
+    return { ok: true, ...result || {} };
+  },
+  /** 测试/兼容：直接取结果，不依赖事件总线。 */
   "overlay.result": async (args) => {
     const action = str(args.action, "refresh");
     let result = await snapshot();
@@ -3434,9 +3494,7 @@ var stateHandlers = {
   "state.load": async () => {
     const state2 = await loadState(true);
     const statuses = {
-      bilibili: await statusOf("bilibili").catch(() => null),
-      douyin: await statusOf("douyin").catch(() => null),
-      kuaishou: await statusOf("kuaishou").catch(() => null)
+      bilibili: await statusOf("bilibili").catch(() => null)
     };
     return { state: state2, statuses, defaults: DEFAULT_SETTINGS };
   },
@@ -3505,27 +3563,19 @@ async function runBash(command, timeout = 120) {
 async function resolveTarget(args) {
   const url = str(args.url).trim();
   if (url) {
-    const platform2 = detectPlatform(url);
-    const cookie2 = platform2 ? await getCookie(platform2) : "";
-    return resolveLink3(url, cookie2);
+    const platform = detectPlatform(url);
+    const cookie2 = platform ? await getCookie(platform) : "";
+    return resolveLink(url, cookie2);
   }
-  const platform = str(args.platform);
   const id = str(args.id).trim();
-  if (!platform || !id) {
-    throw new FlowError("PARAM", "\u9700\u8981\u63D0\u4F9B url\uFF0C\u6216\u8005 platform + id");
+  if (!id) {
+    throw new FlowError("PARAM", "\u9700\u8981\u63D0\u4F9B url\uFF0C\u6216\u8005 bvid / aid");
   }
-  if (platform === "bilibili") {
-    const { detailByBvid: detailByBvid2, detailByAid: detailByAid2 } = await Promise.resolve().then(() => (init_bilibili(), bilibili_exports));
-    const cookie2 = await getCookie("bilibili");
-    if (/^BV/i.test(id)) return detailByBvid2(id, cookie2);
-    if (/^av\d+$/i.test(id)) return detailByAid2(id.replace(/^av/i, ""), cookie2);
-    return detailByBvid2(id, cookie2);
-  }
-  const cookie = await getCookie(platform);
-  return resolveLink3(
-    platform === "douyin" ? `https://www.douyin.com/video/${id}` : `https://www.kuaishou.com/short-video/${id}`,
-    cookie
-  );
+  const { detailByBvid: detailByBvid2, detailByAid: detailByAid2 } = await Promise.resolve().then(() => (init_bilibili(), bilibili_exports));
+  const cookie = await getCookie("bilibili");
+  if (/^BV/i.test(id)) return detailByBvid2(id, cookie);
+  if (/^av\d+$/i.test(id)) return detailByAid2(id.replace(/^av/i, ""), cookie);
+  return detailByBvid2(id, cookie);
 }
 var toolHandlers = {
   "tools.resolveLink": async (args) => {
@@ -3534,9 +3584,9 @@ var toolHandlers = {
     let playUrl = "";
     let quality = "";
     try {
-      const play5 = await play4(item, cookie, "high");
-      playUrl = play5.url;
-      quality = play5.label;
+      const play3 = await play2(item, cookie, "high");
+      playUrl = play3.url;
+      quality = play3.label;
     } catch {
       playUrl = "";
     }
@@ -3558,10 +3608,10 @@ var toolHandlers = {
     var _a;
     const item = await resolveTarget(args);
     const cookie = await getCookie(item.platform);
-    const play5 = await play4(item, cookie, "high");
+    const play3 = await play2(item, cookie, "high");
     const fileName = `${sanitize(item.title)}.mp4`;
     const target = `Downloads/shortflow/${fileName.replace(/'/g, "")}`;
-    const command = `mkdir -p Downloads/shortflow && (curl -sSL --max-time 600 -o ${shellQuote(target)} ${shellQuote(play5.url)} || wget -q -T 600 -O ${shellQuote(target)} ${shellQuote(play5.url)}) && ls -l ${shellQuote(target)}`;
+    const command = `mkdir -p Downloads/shortflow && (curl -sSL --max-time 600 -o ${shellQuote(target)} ${shellQuote(play3.url)} || wget -q -T 600 -O ${shellQuote(target)} ${shellQuote(play3.url)}) && ls -l ${shellQuote(target)}`;
     const result = await runBash(command, 300);
     if (result.exitCode !== 0) {
       throw new FlowError(
@@ -3578,7 +3628,7 @@ var toolHandlers = {
       bytes: num(sizeText.replace(/,/g, "")),
       title: item.title,
       author: item.author,
-      quality: play5.label,
+      quality: play3.label,
       note: result.output.trim().split("\n").slice(-1)[0]
     };
   },
