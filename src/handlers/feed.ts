@@ -51,8 +51,8 @@ export const feedHandlers: HandlerTable = {
   'feed.channels': () => ({ channels: CHANNELS, platforms: PLATFORM_META }),
 
   'feed.list': async (args) => {
-    const platform = str(args.platform, 'bilibili') as Platform;
-    const channel = str(args.channel, CHANNELS[platform][0].id);
+    const platform: Platform = 'bilibili';
+    const channel = str(args.channel, CHANNELS.bilibili[0].id);
     const cursor = args.cursor ? str(args.cursor) : null;
     const cookie = await getCookie(platform);
     const page: FeedPage = await listFeed(platform, channel, cursor, cookie);
@@ -101,11 +101,39 @@ export const feedHandlers: HandlerTable = {
     return { ...result, keyword };
   },
 
+  'feed.detail': async (args) => {
+    const item = itemOf(args);
+    const cookie = await getCookie('bilibili');
+    return bili.detail(item, cookie, args.force === true);
+  },
+
+  'feed.replies': async (args) => {
+    const item = itemOf(args);
+    const rootId = str(args.rootId).trim();
+    if (!rootId) throw new FlowError('PARAM', '缺少要查看的评论');
+    const cookie = await getCookie('bilibili');
+    const cursor = args.cursor ? str(args.cursor) : null;
+    return bili.replies(item, rootId, cursor, cookie);
+  },
+
+  'feed.hotwords': async () => {
+    const cookie = await getCookie('bilibili');
+    const words = await bili.hotwords(cookie);
+    return { words };
+  },
+
+  'feed.danmaku.send': async (args) => {
+    const item = itemOf(args);
+    const text = str(args.text).trim();
+    if (!text) throw new FlowError('PARAM', '弹幕内容为空');
+    if (text.length > 60) throw new FlowError('PARAM', '弹幕最多 60 个字');
+    const cookie = await requireCookie('bilibili', '发弹幕');
+    await bili.sendDanmaku(item, text, cookie, num(args.timeMs, 0));
+    return { ok: true, message: '弹幕已发送' };
+  },
+
   'feed.danmaku': async (args) => {
     const item = itemOf(args);
-    if (item.platform !== 'bilibili') {
-      return { items: [], note: '当前只有 B 站视频有弹幕接口' };
-    }
     return bili.danmaku(item);
   },
 
@@ -123,9 +151,6 @@ export const feedHandlers: HandlerTable = {
     const item = itemOf(args);
     const action = str(args.action);
     const cookie = await requireCookie(item.platform, '互动');
-    if (item.platform !== 'bilibili') {
-      throw new FlowError('UNSUPPORTED', `${PLATFORM_META[item.platform].short}暂不支持插件内互动`, '可以在「更多」里打开原页面。');
-    }
     if (action === 'like') {
       await bili.like(item, args.value !== false, cookie);
       await bumpStat('bilibili', 'likes');
@@ -135,6 +160,10 @@ export const feedHandlers: HandlerTable = {
       await bili.coin(item, cookie);
       return { ok: true, message: '投币成功' };
     }
+    if (action === 'follow') {
+      await bili.follow(item, args.value !== false, cookie);
+      return { ok: true, message: args.value === false ? '已取消关注' : '已关注' };
+    }
     if (action === 'fav') {
       await bili.fav(item, cookie);
       await bumpStat('bilibili', 'favs');
@@ -143,16 +172,22 @@ export const feedHandlers: HandlerTable = {
     throw new FlowError('UNSUPPORTED', `未知操作 ${action}`);
   },
 
+  'feed.comment.like': async (args) => {
+    const item = itemOf(args);
+    const rpid = str(args.rpid).trim();
+    if (!rpid) throw new FlowError('PARAM', '缺少评论 ID');
+    const cookie = await requireCookie('bilibili', '评论点赞');
+    await bili.likeComment(item, rpid, args.value !== false, cookie);
+    return { ok: true, message: args.value === false ? '已取消点赞' : '已点赞' };
+  },
+
   'feed.comment.add': async (args) => {
     const item = itemOf(args);
     const text = str(args.text).trim();
     if (!text) throw new FlowError('PARAM', '评论不能为空');
     if (text.length > 900) throw new FlowError('PARAM', '评论太长了');
     const cookie = await requireCookie(item.platform, '发评论');
-    if (item.platform !== 'bilibili') {
-      throw new FlowError('UNSUPPORTED', '当前只支持在 B 站视频下发评论');
-    }
-    await bili.sendComment(item, text, cookie);
+    await bili.sendComment(item, text, cookie, str(args.root), str(args.parent));
     await bumpStat('bilibili', 'comments');
     return { ok: true, message: '评论已发送' };
   },
@@ -198,16 +233,23 @@ export const feedHandlers: HandlerTable = {
     const text = str(args.text).trim();
     if (!text) throw new FlowError('PARAM', '笔记内容为空');
     const state = peekState();
-    const resume = state.resume;
-    if (!resume) throw new FlowError('NO_VIDEO', '当前没有正在播放的视频');
+    let item = args.item as FeedItem | undefined;
+    let position = num(args.position, -1);
+    if (!item) {
+      const resume = state.resume;
+      if (!resume) throw new FlowError('NO_VIDEO', '当前没有正在播放的视频');
+      item = resume.item;
+      if (position < 0) position = resume.position;
+    }
+    if (position < 0) position = 0;
     await addNote({
       id: shortId('note'),
-      platform: resume.platform,
-      videoId: resume.item.id,
-      title: truncate(resume.item.title, 80),
+      platform: item.platform,
+      videoId: item.id,
+      title: truncate(item.title, 80),
       text: truncate(text, 500),
       at: Date.now(),
-      position: resume.position
+      position
     });
     return { ok: true };
   }
