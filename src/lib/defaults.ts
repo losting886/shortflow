@@ -3,7 +3,10 @@ import type { Settings } from './types';
 
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'auto',
-  accent: 'flow',
+  topOpacity: 0.72,
+  aiOpacity: 0.8,
+  feedColumns: 2,
+  accent: 'bili',
   ambientGlow: true,
   coverBlur: true,
   radiusScale: 1,
@@ -32,7 +35,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showIndex: true,
   captionLines: 3,
   captionSize: 14,
-  autoHideChrome: true,
+  autoHideChrome: false,
   chromeDelay: 4,
   railStyle: 'pill',
   aiHud: true,
@@ -48,12 +51,12 @@ export const DEFAULT_SETTINGS: Settings = {
   aiAutoFocus: true,
   aiNotifyDone: false,
   aiDockCollapsed: false,
+  aiCollapsed: true,
   diagEnabled: true,
   historyLimit: 200,
   commentPageSize: 20,
   commentSort: 'hot',
   onboarded: false,
-  lastPlatform: 'bilibili',
-  channelByPlatform: { bilibili: 'popular', douyin: 'hot', kuaishou: 'hot' }
+  lastChannel: 'popular'
 };
 
