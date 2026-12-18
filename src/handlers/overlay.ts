@@ -1,12 +1,34 @@
-/** 悬浮窗相关 handler。 */
+/** 悬浮窗相关 handler。浮层页面只能走 overlay.* 最小桥，数据由插件进程主动推送。 */
 import type { PluginHandler } from '@jieapi/plugin-sdk';
-import { emit, hostCall } from '@jieapi/plugin-sdk';
+import { hostCall } from '@jieapi/plugin-sdk';
 import { FlowError } from '../lib/http';
-import { dropPlayCache, jumpToIndex, peekQueue, snapshot, step, syncQueue } from '../lib/overlay';
+import { dropPlayCache, jumpToIndex, peekQueue, snapshot, step, syncQueue, type OverlaySnapshot } from '../lib/overlay';
 import type { FeedItem, Platform } from '../lib/types';
 import { num, str } from '../lib/util';
 
 export type HandlerTable = Record<string, PluginHandler>;
+
+let overlayVisible = false;
+
+function statePayload(snap: OverlaySnapshot): Record<string, unknown> {
+  return {
+    type: 'state',
+    item: snap.item,
+    play: snap.play,
+    index: snap.index,
+    total: snap.total,
+    error: snap.error || ''
+  };
+}
+
+async function pushStateToOverlay(snap?: OverlaySnapshot): Promise<void> {
+  if (!overlayVisible) return;
+  const result = snap || (await snapshot());
+  await hostCall('host.overlay.postMessage', {
+    surface: 'mini',
+    payload: statePayload(result)
+  }).catch(() => undefined);
+}
 
 export const overlayHandlers: HandlerTable = {
   /** 主页面同步播放队列，供浮层换片。 */
@@ -18,10 +40,20 @@ export const overlayHandlers: HandlerTable = {
       items,
       index: num(args.index)
     });
+    void pushStateToOverlay();
     return { ok: true, total: items.length };
   },
 
   'overlay.state': () => snapshot(),
+
+  'overlay.status': () => {
+    const queue = peekQueue();
+    return {
+      open: overlayVisible,
+      index: queue ? queue.index : 0,
+      total: queue ? queue.items.length : 0
+    };
+  },
 
   'overlay.open': async (args) => {
     try {
@@ -31,6 +63,8 @@ export const overlayHandlers: HandlerTable = {
         height: num(args.height, 168),
         visibilityPolicy: 'always'
       });
+      overlayVisible = true;
+      void pushStateToOverlay();
       return { ok: true, overlay: info };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
@@ -46,61 +80,45 @@ export const overlayHandlers: HandlerTable = {
 
   'overlay.close': async (args) => {
     const overlayId = str(args.overlayId);
-    if (!overlayId) throw new FlowError('PARAM', '缺少 overlayId');
-    await hostCall('host.overlay.close', { overlayId });
+    try {
+      if (overlayId) await hostCall('host.overlay.close', { overlayId });
+      else await hostCall('host.overlay.close', { surface: 'mini' });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (!/not found|OVERLAY_NOT_FOUND/i.test(message)) {
+        throw new FlowError('OVERLAY_CLOSE_FAILED', '关闭悬浮窗失败', message);
+      }
+    }
+    overlayVisible = false;
     return { ok: true };
   },
 
-  /**
-   * 浮层 → 进程。
-   *
-   * 浮层页没有 plugin.invoke，所有请求都通过 overlay.postMessage 发到这里。
-   * 处理完必须用 host.overlay.postMessage 把状态推回浮层，
-   * 否则浮层拿不到任何数据，会一直停在「取流中」。
-   */
+  /** 浮层按钮 → 进程：state / ready / next / prev / refresh / closed */
   'overlay.message': async (args) => {
     const payload = (args.payload || {}) as Record<string, unknown>;
-    const overlayId = str(args.overlayId);
-    const type = str(payload.type, 'state.request');
-    const action = str(payload.action, 'refresh');
+    const action = str(payload.action, 'state');
+    let result: OverlaySnapshot | null = null;
 
-    let result = await snapshot();
-
-    if (type === 'state.request') {
-      // 只回状态，不改队列。
-    } else if (type === 'action') {
-      if (action === 'next') result = await step(1);
-      else if (action === 'prev') result = await step(-1);
-      else if (action === 'refresh') {
-        dropPlayCache();
-        result = await snapshot();
-      } else if (action === 'jump') {
-        result = await jumpToIndex(num(payload.index));
-      } else if (action === 'close') {
-        if (overlayId) await hostCall('host.overlay.close', { overlayId }).catch(() => undefined);
-        return { ok: true, closed: true };
-      }
+    if (action === 'closed') {
+      overlayVisible = false;
+      return { ok: true, closed: true };
     }
-
-    const state = {
-      item: result.item,
-      play: result.play,
-      index: result.index,
-      total: result.total,
-      error: result.error || null
-    };
-
-    // 推回浮层（浮层桥只支持 overlay.postMessage，靠它拿数据）。
-    await hostCall('host.overlay.postMessage', {
-      surface: 'mini',
-      payload: { type: 'state', state }
-    } as never).catch(() => undefined);
-
-    if (result.item) emit('overlay:item', state as never);
-    return { ok: true, ...result };
+    overlayVisible = true;
+    if (action === 'next') result = await step(1);
+    else if (action === 'prev') result = await step(-1);
+    else if (action === 'refresh') {
+      dropPlayCache();
+      result = await snapshot();
+    } else if (action === 'jump') {
+      result = await jumpToIndex(num(payload.index));
+    } else {
+      result = await snapshot();
+    }
+    await pushStateToOverlay(result || undefined);
+    return { ok: true, ...(result || {}) };
   },
 
-  /** 浮层按钮直接取结果（不依赖事件总线）。 */
+  /** 测试/兼容：直接取结果，不依赖事件总线。 */
   'overlay.result': async (args) => {
     const action = str(args.action, 'refresh');
     let result = await snapshot();
