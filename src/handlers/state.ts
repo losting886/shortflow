@@ -13,9 +13,7 @@ export const stateHandlers: HandlerTable = {
   'state.load': async () => {
     const state = await loadState(true);
     const statuses = {
-      bilibili: await statusOf('bilibili').catch(() => null),
-      douyin: await statusOf('douyin').catch(() => null),
-      kuaishou: await statusOf('kuaishou').catch(() => null)
+      bilibili: await statusOf('bilibili').catch(() => null)
     };
     return { state, statuses, defaults: DEFAULT_SETTINGS };
   },
