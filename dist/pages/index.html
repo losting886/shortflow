@@ -7,7 +7,6 @@
     <meta name="theme-color" content="#05060a" />
     <title>流光 · 短视频</title>
     <link rel="stylesheet" href="/__aicode/theme.css" />
-    <link rel="stylesheet" href="/__aicode/ui.css" />
     <style>
       /* 首屏保底样式：不依赖任何外部 CSS，保证「永远不会是一片纯黑」 */
       html,
@@ -102,66 +101,53 @@
       }
     </style>
     <script>
-      // 任何脚本错误都显示在启动页上，而不是让用户面对黑屏
+      // 仅在启动挂载阶段把致命错误显示在启动页；挂载完成后，内嵌 Toy / 第三方脚本的异步报错不污染宿主界面
       (function () {
-        var seen = false;
         function report(text) {
-          seen = true;
+          var boot = document.getElementById('boot');
+          if (!boot) {
+            try { console.warn('[ShortFlow] non-blocking runtime message:', text); } catch (e) {}
+            return;
+          }
           var el = document.getElementById('boot-error');
           if (el) {
             el.style.display = 'block';
-            el.textContent += text + '\n';
-            return;
+            if (el.textContent.length < 3000) el.textContent += text + '\n';
           }
-          var panel = document.getElementById('sf-fatal');
-          if (!panel) {
-            panel = document.createElement('div');
-            panel.id = 'sf-fatal';
-            panel.style.cssText =
-              'position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:#0a0b11;color:#fca5a5;' +
-              'font:11px/1.6 ui-monospace,monospace;padding:18px;overflow:auto;white-space:pre-wrap;word-break:break-all';
-            panel.textContent = '流光运行时出错\n\n';
-            document.body.appendChild(panel);
-          }
-          panel.textContent += text + '\n';
         }
         window.addEventListener('error', function (event) {
-          var detail = '脚本加载失败';
-          if (event && event.message) detail = event.message;
+          if (!document.getElementById('boot')) return;
+          var detail = event && event.message ? event.message : '脚本加载失败';
           if (event && event.target && event.target.tagName === 'SCRIPT') {
             detail = '脚本加载失败：' + (event.target.src || '');
           }
           report('✕ ' + detail);
         });
         window.addEventListener('unhandledrejection', function (event) {
+          if (!document.getElementById('boot')) return;
           var reason = event && event.reason;
-          var text = reason && (reason.message || String(reason));
-          report('✕ ' + (text || 'Promise 被拒绝'));
+          report('✕ ' + ((reason && reason.message) || String(reason || 'Promise 被拒绝')));
         });
         window.addEventListener('load', function () {
           setTimeout(function () {
-            if (!document.getElementById('boot') || seen) return;
+            if (!document.getElementById('boot')) return;
             var hint = document.getElementById('boot-hint');
             if (hint) hint.textContent = '首次启动稍慢，正在准备插件运行时…';
           }, 6000);
           setTimeout(function () {
-            if (!document.getElementById('boot') || seen) return;
+            if (!document.getElementById('boot')) return;
             var hint = document.getElementById('boot-hint');
-            if (hint) {
-              hint.textContent =
-                '如果一直停在这里：去终端执行一次「环境安装」，再到插件详情页点「重载」。';
-            }
+            if (hint) hint.textContent = '如果一直停在这里：去终端执行一次「环境安装」，再到插件详情页点「重载」。';
           }, 14000);
         });
       })();
     </script>
-    <script src="/__aicode/vue.global.prod.js"></script>
     <script src="/__aicode/aicode.js"></script>
-    <script type="module" crossorigin src="./assets/index-YnjrIzbJ.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/_plugin-vue_export-helper-B_Li4dLD.js">
-    <link rel="modulepreload" crossorigin href="./assets/base-BuX28dj9.js">
-    <link rel="stylesheet" crossorigin href="./assets/base-C7MgSN-I.css">
-    <link rel="stylesheet" crossorigin href="./assets/index-D3oPeX_q.css">
+    <script type="module" crossorigin src="./assets/index-Dp06UK8B.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/_plugin-vue_export-helper-RMYJK7Po.js">
+    <link rel="modulepreload" crossorigin href="./assets/base-B-0sRkpA.js">
+    <link rel="stylesheet" crossorigin href="./assets/base-CxUSYdPI.css">
+    <link rel="stylesheet" crossorigin href="./assets/index-i02VHMMA.css">
   </head>
   <body>
     <div id="app"></div>
@@ -182,6 +168,5 @@
       <div class="hint" id="boot-hint">正在启动…</div>
       <pre id="boot-error"></pre>
     </div>
-    <script src="/__aicode/aicode-ui-vue.js"></script>
   </body>
 </html>
