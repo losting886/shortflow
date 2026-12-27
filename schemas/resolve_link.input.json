@@ -1,6 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
+  "description": "解析视频分享链接。传 url（抖音 / 快手 / B 站的分享链接或含链接的文案），或传 platform + id（已知视频 ID 时）。二者提供一个即可。",
   "properties": {
     "url": {
       "type": "string",
@@ -15,6 +16,5 @@
       "type": "string",
       "description": "配合 platform 使用的视频 ID，例如 BV1xx411c7mD 或抖音 aweme_id"
     }
-  },
-  "anyOf": [{ "required": ["url"] }, { "required": ["platform", "id"] }]
+  }
 }

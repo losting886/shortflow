@@ -1,6 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
+  "description": "把视频保存到工作区 Downloads 目录。传 url（分享链接），或传 platform + id（已知视频 ID 时）。二者提供一个即可。",
   "properties": {
     "url": { "type": "string", "description": "分享链接" },
     "platform": {
@@ -9,6 +10,5 @@
       "description": "平台；与 id 一起使用时无需 url"
     },
     "id": { "type": "string", "description": "视频 ID，例如 BV 号或 aweme_id" }
-  },
-  "anyOf": [{ "required": ["url"] }, { "required": ["platform", "id"] }]
+  }
 }
